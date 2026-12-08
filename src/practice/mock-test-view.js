@@ -28,19 +28,18 @@ export function setupView({ total, moduleCount, attempt, scheduled, notice }) {
     : button('start', 'Start mock test', 'primary') + (attempt ? button('results', 'View last result') : '');
   const when = scheduled ? `<p class="mock-booking">Scheduled for ${dateLabel.format(dateFor(scheduled.date))}, ${timeLabel.format(new Date(scheduled.date + 'T' + scheduled.time))}</p>` : '';
 
-  return `<section class="mock-page" aria-labelledby="screen-heading">
-    <div class="mock-intro dash-panel">
-      ${testHeading('TOPCIT mock test', '<p>Test your knowledge across the entire reviewer in one sitting.</p>')}
-      <ul class="mock-facts" role="list">
-        <li><strong>${total}</strong> questions</li>
-        <li><strong>${moduleCount}</strong> modules</li>
-        <li>Untimed</li>
-      </ul>
-      <p>Skip questions and come back to them before submitting. Your score and explanations appear after you submit.</p>
-      ${when}
-      ${active ? `<p class="mock-booking">Saved attempt · ${attempt.answers.filter((answer) => answer !== null).length} of ${total} answered</p>` : ''}
-      ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
-      ${actions(started + '<button class="button secondary" type="button" id="mock-plan-button" data-open-planner="mock-test">Schedule a mock test</button>')}
+  return `<section class="mock-page mock-landing" aria-labelledby="screen-heading">
+    <div class="mock-intro">
+      <div class="mock-intro-copy">
+        <h1 id="screen-heading" tabindex="-1">TOPCIT mock test</h1>
+        <p class="mock-facts">${total} questions · ${moduleCount} modules · Untimed</p>
+        <p>Skip and revisit questions as you go. See your score and explanations after you submit.</p>
+        ${when}
+        ${active ? `<p class="mock-booking">Saved attempt · ${attempt.answers.filter((answer) => answer !== null).length} of ${total} answered</p>` : ''}
+        ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
+        ${actions(started + '<button class="button secondary" type="button" id="mock-plan-button" data-open-planner="mock-test">Schedule a mock test</button>')}
+      </div>
+      <div class="mock-hero-art">${mockTestIcon}</div>
     </div>
   </section>`;
 }

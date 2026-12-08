@@ -1,4 +1,5 @@
 import robotArt from './assets/bito-poses.png';
+import mockTestArt from './assets/mock-test.svg';
 import terminalArt from './assets/cartridge-states.png';
 import databaseArt from './assets/data-cartridge.webp';
 import architectureArt from './assets/architecture-cartridge.webp';
@@ -43,4 +44,4 @@ export function cartridge(subject, state) {
   </span>`;
 }
 
-export const mockTestIcon = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>';
+export const mockTestIcon = `<img class="mock-test-art" src="${mockTestArt}" alt="" width="192" height="192">`;

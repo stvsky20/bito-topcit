@@ -51,7 +51,8 @@ function renderUpcoming(sessions) {
       return `<li>
         <a class="upcoming-item upcoming-mock" href="#mock-test/${session.id}">
           ${dateChip}
-          <div><strong>${mockTestIcon} Mock test</strong>${when}</div>
+          ${mockTestIcon}
+          <div><strong>Mock test</strong>${when}</div>
           <span class="upcoming-mock-arrow" aria-hidden="true">→</span>
         </a>
       </li>`;

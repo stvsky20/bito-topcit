@@ -99,6 +99,7 @@ export function studyScheduleMarkup(now, sessions, starter, studied) {
           <li><span class="calendar-key-studied" aria-hidden="true"></span> Studied</li>
           <li><span class="calendar-key-planned" aria-hidden="true"></span> Study plan</li>
           <li><span class="calendar-key-mock" aria-hidden="true"></span> Mock test</li>
+          <li><span class="calendar-key-both" aria-hidden="true"></span> Study + mock</li>
         </ul>
       </div>
     </section>`;

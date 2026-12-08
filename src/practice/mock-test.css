@@ -8,53 +8,49 @@
 
 .mock-page h1 { font-size: clamp(1.625rem, 3.3vw, 2.25rem); }
 .mock-page h1:focus { outline: 0; }
-.mock-page .mock-heading,
-.mock-page .mock-intro,
-.mock-page .mock-score {
-  min-width: 0;
-}
+.mock-landing { width: min(100%, 940px); }
 
 .mock-intro {
   display: grid;
-  gap: 18px;
-  padding: clamp(16px, 4vw, 29px);
-  border-color: var(--bito-exam-border);
-  background: var(--bito-exam-paper);
+  grid-template-columns: minmax(0, 1fr) minmax(160px, .72fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 62px);
+  padding-block: clamp(18px, 7vw, 76px);
 }
+
+.mock-intro-copy {
+  display: grid;
+  justify-items: start;
+  gap: 13px;
+  min-width: 0;
+}
+
+.mock-intro h1 {
+  color: var(--bito-ink);
+  font-size: clamp(2.3rem, 5.4vw, 3.4rem);
+  line-height: 1.07;
+}
+
+.mock-intro-copy > p { max-width: 41ch; }
+.mock-intro-copy > p:not(.mock-booking, .review-notice) { color: var(--bito-muted); }
+.mock-facts { font-weight: 800; }
+.mock-intro .mock-actions { margin-top: 5px; }
+
+.mock-hero-art {
+  width: min(100%, 320px);
+  justify-self: center;
+}
+.mock-hero-art img, .mock-icon img { display: block; width: 100%; height: auto; }
 
 .mock-heading {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 .mock-heading p { margin-top: 3px; color: var(--bito-muted); }
-.mock-icon {
-  display: grid;
-  width: clamp(44px, 7vw, 62px);
-  aspect-ratio: 1;
-  place-items: center;
-  border: 2px solid var(--bito-exam-border);
-  border-bottom-width: 4px;
-  border-radius: 16px;
-  background: var(--bito-white);
-  color: var(--bito-exam-ink);
-}
-.mock-icon svg { width: 58%; height: auto; }
+.mock-icon { width: clamp(45px, 7vw, 64px); }
 
-.mock-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.mock-facts li {
-  padding: 5px 10px;
-  border: 1px solid var(--bito-exam-border);
-  border-radius: 10px;
-  background: var(--bito-white);
-  color: var(--bito-exam-ink);
-}
-.mock-facts strong { font-weight: 800; }
 .mock-booking {
   color: var(--bito-exam-ink);
   font-weight: 800;
@@ -132,6 +128,11 @@
 .mock-breakdown .meter { height: 8px; }
 .mock-breakdown .meter::-webkit-progress-value { background: var(--bito-exam); }
 .mock-breakdown .meter::-moz-progress-bar { background: var(--bito-exam); }
+
+@media (max-width: 570px) {
+  .mock-intro { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .mock-hero-art { grid-row: 1; justify-self: start; width: min(45vw, 155px); margin-inline-start: -11px; }
+}
 
 @media (max-width: 480px) {
   .mock-page { gap: 13px; }

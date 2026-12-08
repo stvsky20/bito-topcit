@@ -43,6 +43,8 @@
   color: var(--bito-purple-edge);
 }
 
+.dashboard-rail .mock-test-art { width: 22px; height: 22px; flex: none; }
+
 .dashboard-rail svg {
   width: 22px;
   height: 22px;
@@ -382,7 +384,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 17px;
+  gap: 6px 12px;
   margin-top: 2px;
   color: var(--bito-muted);
   font-size: .75rem;
@@ -393,7 +395,8 @@
 
 .calendar-key-studied,
 .calendar-key-planned,
-.calendar-key-mock {
+.calendar-key-mock,
+.calendar-key-both {
   display: block;
   height: 13px;
   border-radius: 999px;
@@ -422,6 +425,13 @@
   box-shadow: inset 0 -3px var(--bito-exam-ink);
   color: var(--bito-white);
 }
+.calendar-day[data-planned="true"][data-mock="true"] .calendar-number,
+.calendar-key-both {
+  background: linear-gradient(90deg, var(--bito-purple) 50%, var(--bito-exam) 50%);
+  box-shadow: inset 0 -2px rgb(0 0 0 / 18%);
+}
+.calendar-key-both { width: 13px; }
+
 .calendar-day[data-mock="true"] .calendar-date[aria-current="date"] .calendar-number {
   outline: 2px solid var(--bito-exam-ink);
   outline-offset: 2px;
@@ -446,8 +456,7 @@
 
 .upcoming-mock:hover { border-color: var(--bito-exam); }
 .upcoming-mock .session-date { background: var(--bito-white); color: var(--bito-exam-ink); }
-.upcoming-mock div strong { display: flex; align-items: center; gap: 5px; }
-.upcoming-mock svg { width: 16px; height: 16px; }
+.upcoming-mock .mock-test-art { width: 36px; height: 36px; flex: none; }
 .upcoming-mock-arrow { margin-inline-start: auto; font-weight: 800; }
 
 .session-date {
@@ -565,6 +574,7 @@
   .dashboard-rail nav { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .dashboard-rail nav a { justify-content: center; min-height: 44px; gap: 5px; padding: 4px 2px; font-size: .75rem; }
   .dashboard-rail svg { width: 16px; height: 16px; }
+  .dashboard-rail .mock-test-art { width: 19px; height: 19px; }
   .on-dashboard main { width: calc(100% - 32px); min-height: auto; padding-block: 20px 38px; }
   .dashboard h2[id] { scroll-margin-top: 120px; }
 }
