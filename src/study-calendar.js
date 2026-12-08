@@ -47,8 +47,6 @@ function calendarWeeks(month, now, sessions, studied) {
         <time class="calendar-date" datetime="${key}"${current ? ' aria-current="date"' : ''}>
           <span class="sr-only">${status.join(', ')}</span>
           <span class="calendar-number" aria-hidden="true">${date.getDate()}</span>
-          ${done[column] ? '<span class="calendar-check" aria-hidden="true">✓</span>' : ''}
-          ${count ? '<span class="calendar-pin" aria-hidden="true"></span>' : ''}
         </time>
       </li>`;
     }).join('');
@@ -88,7 +86,7 @@ export function studyScheduleMarkup(now, sessions, starter, studied) {
         <div class="calendar-weekdays" aria-hidden="true">${weekdays.map((day) => `<span>${day}</span>`).join('')}</div>
         <div class="calendar-weeks" id="calendar-weeks" role="group" aria-labelledby="calendar-month">${calendarWeeks(month, now, sessions, studied)}</div>
         <ul class="calendar-key" aria-label="Calendar symbols" role="list">
-          <li><span class="calendar-key-studied" aria-hidden="true">✓</span> Studied</li>
+          <li><span class="calendar-key-studied" aria-hidden="true"></span> Studied</li>
           <li><span class="calendar-key-planned" aria-hidden="true"></span> Planned</li>
         </ul>
       </div>

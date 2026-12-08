@@ -288,46 +288,18 @@
   outline-offset: -1px;
 }
 
-.calendar-day[data-planned="true"][data-studied="false"] .calendar-number {
+.calendar-day[data-planned="true"] .calendar-number {
   background: var(--bito-purple);
   box-shadow: inset 0 -3px var(--bito-purple-edge);
   color: var(--bito-white);
 }
 
-.calendar-day[data-planned="true"][data-studied="false"] [aria-current="date"] .calendar-number {
+.calendar-day[data-planned="true"] [aria-current="date"] .calendar-number {
   outline: 2px solid var(--bito-purple-edge);
   outline-offset: 2px;
 }
 
 .calendar-day[data-studied="true"] .calendar-date { color: var(--bito-ink); }
-.calendar-day[data-studied="true"] .calendar-number { transform: translateY(-4px); }
-.calendar-day[data-studied="true"] [aria-current="date"] .calendar-number {
-  width: 24px;
-  height: 23px;
-  transform: translateY(-6px);
-}
-
-.calendar-check {
-  position: absolute;
-  bottom: 5px;
-  font: 800 .62rem/1 var(--bito-body);
-}
-
-.calendar-pin,
-.calendar-key-planned {
-  width: 7px;
-  height: 7px;
-  border-radius: 1px;
-  background: var(--bito-purple-edge);
-  transform: rotate(45deg);
-}
-
-.calendar-pin { position: absolute; bottom: 3px; }
-
-.calendar-day[data-studied="true"] .calendar-pin {
-  inset: 6px max(3px, calc(50% - 19px)) auto auto;
-  box-shadow: 0 0 0 1px var(--bito-white);
-}
 
 .calendar-key {
   display: flex;
@@ -342,20 +314,23 @@
 
 .calendar-key li { display: inline-flex; align-items: center; gap: 6px; }
 
-.calendar-key-studied {
-  display: grid;
-  width: 22px;
-  height: 15px;
-  place-items: center;
+.calendar-key-studied,
+.calendar-key-planned {
+  display: block;
+  height: 13px;
   border-radius: 999px;
+}
+
+.calendar-key-studied {
+  width: 22px;
   background: var(--calendar-studied);
   box-shadow: inset 0 -2px var(--calendar-studied-edge);
-  color: var(--bito-ink);
-  font-size: .69rem;
 }
 
 .calendar-key-planned {
-  margin-inline: 4px;
+  width: 13px;
+  background: var(--bito-purple);
+  box-shadow: inset 0 -2px var(--bito-purple-edge);
 }
 
 .upcoming-card { align-self: start; }
@@ -491,7 +466,6 @@
   .calendar-weekdays { font-size: .69rem; }
   .calendar-date { font-size: .875rem; }
   .calendar-number { width: 25px; height: 25px; }
-  .calendar-check { bottom: 3px; }
   .planner-inner { padding: 13px; }
 }
 
