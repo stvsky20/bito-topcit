@@ -249,10 +249,10 @@ function renderIncorrect(choice) {
     <section class="lesson-screen feedback-screen" aria-labelledby="screen-heading">
       ${lessonContext()}
       <div class="feedback-layout">
-        <div class="feedback-main">
+        <div class="feedback-main" data-outcome="incorrect">
           <p class="outcome-label">Incorrect answer</p>
           <h1 id="screen-heading" tabindex="-1">${attempt.lesson.join ? 'Not quite. Try again.' : 'Not quite. Try another set.'}</h1>
-          <div class="worked-answer incorrect">
+          <div class="worked-answer incorrect feedback-panel">
             <h2>${attempt.lesson.join ? 'What did the query keep?' : 'What did your inputs miss?'}</h2>
             <p>${choice.feedback}</p>
           </div>
@@ -284,7 +284,7 @@ function renderResult() {
           <h1 id="screen-heading" tabindex="-1">Lesson complete</h1>
           <p class="score">1 of 1 correct</p>
         </div>
-        <div class="worked-answer">
+        <div class="worked-answer feedback-panel" data-outcome="correct">
           <h2>${lesson.explanationTitle ?? 'Why these inputs work'}</h2>
           <p>${lesson.explanation}</p>
           ${lesson.join

@@ -157,16 +157,16 @@ export function reviewMarkup({ deck, cards, index, revealed }) {
         <p class="flashcard-topic">${card.topic}</p>
         <div class="flashcard-face">
           <h2 id="flash-prompt">${card.prompt}</h2>
-          ${revealed ? `<section class="flashcard-answer" aria-labelledby="flash-answer">
-            <h3 id="flash-answer" tabindex="-1">Answer</h3>
+          ${revealed ? `<section class="flashcard-answer feedback-panel" data-outcome="correct" aria-labelledby="flash-answer">
+            <h3 id="flash-answer" tabindex="-1">Correct answer</h3>
             <p>${card.answer}</p>
           </section>` : ''}
         </div>
       </article>
       <div class="mode-actions flashcard-actions">
         ${revealed ? `
-          <button type="button" class="button secondary" data-review="again">Study again</button>
-          <button type="button" class="button primary" data-review="known">Got it</button>
+          <button type="button" class="button secondary" data-review="again" data-outcome="incorrect">Study again</button>
+          <button type="button" class="button primary" data-review="known" data-outcome="correct">Got it</button>
         ` : '<button type="button" class="button primary" data-review="reveal">Reveal answer</button>'}
       </div>
     </section>`;
@@ -187,8 +187,8 @@ export function reviewResultMarkup({ deck, cards, again }) {
         ${illustration('celebrate')}
       </div>
       <dl class="flash-results">
-        <div><dt>Got it</dt><dd>${known}</dd></div>
-        <div><dt>Study again</dt><dd>${again.length}</dd></div>
+        <div class="feedback-panel" data-outcome="correct"><dt>Got it</dt><dd>${known}</dd></div>
+        <div class="feedback-panel" data-outcome="incorrect"><dt>Study again</dt><dd>${again.length}</dd></div>
       </dl>
       <div class="mode-actions flashcard-actions">
         ${again.length

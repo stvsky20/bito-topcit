@@ -333,16 +333,35 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
 
 .worked-answer {
   display: grid;
-  grid-area: worked;
   gap: 10px;
   padding: 16px;
   border: 2px solid var(--bito-border);
   border-radius: 15px;
 }
 
+.result-layout > .worked-answer { grid-area: worked; }
 .worked-answer h2 { font-size: 1.1875rem; }
 .worked-answer > p { color: var(--bito-muted); }
-.worked-answer.incorrect { border-color: transparent; background: var(--bito-amber); }
+[data-outcome="correct"] {
+  --outcome-surface: var(--bito-mint);
+  --outcome-ink: var(--bito-green);
+  --outcome-border: var(--bito-success-border);
+}
+
+[data-outcome="incorrect"] {
+  --outcome-surface: var(--bito-danger-surface);
+  --outcome-ink: var(--bito-danger-ink);
+  --outcome-border: var(--bito-danger-border);
+}
+
+.feedback-panel {
+  border-color: var(--outcome-border);
+  background: var(--outcome-surface);
+}
+
+.feedback-panel > :is(h2, h3) { color: var(--outcome-ink); }
+.feedback-main[data-outcome="incorrect"] .outcome-label { color: var(--outcome-ink); }
+.worked-answer.incorrect { border-inline-start: 4px solid var(--bito-danger-accent); }
 
 .result-layout { grid-template-areas: "heading companion" "worked companion" "action companion"; }
 .result-heading { display: grid; grid-area: heading; gap: 7px; }
@@ -377,8 +396,8 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
 }
 
 .case-tile {
-  --tile-accent: var(--bito-purple);
-  --tile-edge: var(--bito-purple-edge);
+  --tile-accent: var(--bito-danger-ink);
+  --tile-edge: var(--bito-danger-edge);
   display: grid;
   padding: 0 2px 6px;
   border-radius: 13px;

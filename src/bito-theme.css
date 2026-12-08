@@ -11,6 +11,12 @@
   --bito-mint: #e8f6ea;
   --bito-green: #266043;
   --bito-green-edge: #1b4734;
+  --bito-success-border: #badbc3;
+  --bito-danger-surface: #ffe5e5;
+  --bito-danger-border: #eeb3b7;
+  --bito-danger-accent: #ff4b4b;
+  --bito-danger-ink: #a4232e;
+  --bito-danger-edge: #761820;
   --bito-amber: #fff1d7;
   --bito-display: Nunito, "Nunito Sans", sans-serif;
   --bito-body: "Nunito Sans", sans-serif;

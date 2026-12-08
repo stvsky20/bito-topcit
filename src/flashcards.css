@@ -79,12 +79,28 @@
   display: grid;
   gap: 5px;
   padding: 13px 15px;
+  border: 2px solid var(--outcome-border);
   border-radius: 12px;
-  background: var(--bito-lavender);
 }
 
-.flashcard-answer h3 { color: var(--bito-purple-edge); font-weight: 800; }
+.flashcard-answer h3 { font-weight: 800; }
 .flashcard-actions .button { flex: 0 1 auto; }
+
+.flashcard-actions .primary[data-outcome="correct"] {
+  border-top-color: var(--outcome-ink);
+  border-bottom-color: var(--bito-green-edge);
+  background: var(--outcome-ink);
+}
+
+.flashcard-actions .primary[data-outcome="correct"]:hover { background: var(--bito-green-edge); }
+
+.flashcard-actions .secondary[data-outcome="incorrect"] {
+  border-color: var(--outcome-border);
+  background: var(--outcome-surface);
+  color: var(--outcome-ink);
+}
+
+.flashcard-actions .secondary[data-outcome="incorrect"]:hover { border-color: var(--outcome-ink); }
 
 .flash-summary {
   display: grid;
@@ -108,14 +124,12 @@
   justify-items: center;
   gap: 4px;
   padding: 12px;
-  border: 2px solid var(--bito-border);
+  border: 2px solid var(--outcome-border);
   border-bottom-width: 4px;
   border-radius: 14px;
-  background: var(--bito-lavender);
+  color: var(--outcome-ink);
   font-weight: 800;
 }
-
-.flash-results > div:first-child { background: var(--bito-mint); }
 .flash-results dd { font: 900 1.6rem/1 var(--bito-display); }
 
 @media (max-width: 760px) {
@@ -161,5 +175,5 @@
 
 .flash-deck-review:hover { text-decoration: underline; }
 
-.flashcard-answer:focus-within { box-shadow: inset 0 0 0 2px var(--bito-border); }
+.flashcard-answer:focus-within { border-color: var(--outcome-ink); }
 .flashcard-answer h3:focus { outline: 0; }
