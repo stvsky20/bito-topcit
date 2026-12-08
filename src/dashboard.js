@@ -1,8 +1,9 @@
 import streakArt from './assets/streak.svg?raw';
 import { cartridge, illustration, mockTestIcon } from './artwork.js';
 import { subjects } from './lessons.js';
-import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, reviewedModules, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
+import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
 import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
+import { percentComplete, remainingLabel } from './learning-progress.js';
 
 const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
@@ -15,28 +16,25 @@ function sessionTime({ date, time }) {
   return timeLabel.format(new Date(date + 'T' + time));
 }
 
-function renderContinue({ module, lesson }, completed) {
-  const done = module.lessons.filter(({ id }) => completed.has(id)).length;
-  const needsReview = !reviewedModules().has(module.id) && !completed.has(lesson.id);
-  const title = needsReview ? module.title + ' reviewer' : lesson.title;
-  const primary = needsReview ? 'Read reviewer' : completed.has(lesson.id) ? 'Practice again' : 'Take quiz';
-  const link = needsReview ? '#reviewer/' + module.id : '#lesson/' + lesson.id;
+function renderContinue(current) {
+  const { module, next, total, done } = current ?? {};
+  const title = next?.title ?? 'All modules complete';
   return `
     <section class="dash-panel continue-card" aria-labelledby="continue-heading">
       <div class="continue-copy">
         <h2 id="continue-heading" class="eyebrow">Continue learning</h2>
-        <p class="continue-subject">${module.title}</p>
+        ${module ? `<p class="continue-subject">${module.title}</p>` : ''}
         <h3>${title}</h3>
-        <div class="continue-progress">
-          <progress class="meter" aria-label="${module.title} completion" max="${module.lessons.length}" value="${done}"></progress>
-          <p>${done} of ${module.lessons.length} complete</p>
-        </div>
+        ${module ? `<div class="continue-progress">
+          <progress class="meter" aria-label="${module.title} progress" max="${total}" value="${done}"></progress>
+          <p>${percentComplete(done, total)}% complete · ${remainingLabel(current)}</p>
+        </div>` : ''}
         <div class="mode-actions">
-          <a class="button primary dash-cta" href="${link}">${primary}</a>
-          <a class="button secondary" href="#flashcards/${module.id}">Review flashcards</a>
+          <a class="button primary dash-cta" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Take mock test'}</a>
+          <a class="button secondary" href="#flashcards${module ? '/' + module.id : ''}">Review flashcards</a>
         </div>
       </div>
-      ${illustration('welcome')}
+      ${illustration(module ? 'welcome' : 'celebrate')}
     </section>`;
 }
 
@@ -106,30 +104,60 @@ function renderStreak(now, days) {
   </section>`;
 }
 
-function renderKnowledge(completed) {
-  const subjectsMarkup = subjects.map((subject) => {
-    const count = subject.lessons.filter(({ id }) => completed.has(id)).length;
-    const total = subject.lessons.length;
-    const state = count === total ? 'completed' : 'available';
+function knowledgeMarker(module, state) {
+  const badge = state === 'complete' ? '✓' : state === 'next' ? 'Next' : '';
+  return `<span class="knowledge-marker" data-marker="${state}" aria-hidden="true">
+    ${cartridge(module, 'available')}
+    ${badge ? `<span class="knowledge-marker-tag">${badge}</span>` : ''}
+  </span>`;
+}
+
+function renderKnowledge({ entries, current, total, done }) {
+  const cards = entries.map((entry) => {
+    const { module, done, total } = entry;
+    const next = current === entry;
+    const complete = done === total;
     return `<li>
-      <a class="module-card" href="#module/${subject.id}">
-        ${cartridge(subject, state)}
+      <a class="module-card" data-knowledge-state="${complete ? 'complete' : next ? 'next' : 'upcoming'}"
+        ${next ? 'aria-current="step"' : ''} href="#module/${module.id}">
+        ${knowledgeMarker(module, complete ? 'complete' : next ? 'next' : 'upcoming')}
         <div class="module-copy">
-          <p class="eyebrow module-number">Module ${subject.number}</p>
-          <h3>${subject.title}</h3>
-          <p>${subject.description}</p>
-          <span class="module-progress">${count} of ${total} ${total === 1 ? 'quiz' : 'quizzes'} complete</span>
+          <p class="eyebrow module-number">Module ${module.number}</p>
+          <h3>${module.title}</h3>
+          <p>${module.description}</p>
+          <div class="knowledge-module-progress">
+            <span>${remainingLabel(entry)}</span>
+            <strong>${percentComplete(done, total)}%</strong>
+          </div>
+          <progress class="meter" aria-label="${module.title} progress" value="${done}" max="${total}"></progress>
         </div>
       </a>
     </li>`;
   }).join('');
+
+  const next = current?.next;
   return `<section class="knowledge-section" aria-labelledby="knowledge-zone">
     <h2 id="knowledge-zone" tabindex="-1">Knowledge zone</h2>
-    <ol class="module-list" role="list">${subjectsMarkup}</ol>
+    <div class="knowledge-summary">
+      <div class="knowledge-overall">
+        <p><strong>${percentComplete(done, total)}%</strong> Course complete</p>
+        <progress class="meter" aria-label="Overall course progress" value="${done}" max="${total}"></progress>
+        <p>${done} of ${total} reviewers and quizzes complete</p>
+      </div>
+      <section class="knowledge-next" aria-labelledby="knowledge-next-heading">
+        ${current ? knowledgeMarker(current.module, 'next') : illustration('celebrate')}
+        <div class="knowledge-next-copy">
+          <h3 id="knowledge-next-heading">${current ? current.module.title : 'All modules complete'}</h3>
+          <p>${next?.title ?? 'Put all seven modules together in a mock test.'}</p>
+          <a class="button primary" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Take mock test'}</a>
+        </div>
+      </section>
+    </div>
+    <ol class="module-list" role="list">${cards}</ol>
   </section>`;
 }
 
-export function dashboardMarkup(next, completed, now = new Date()) {
+export function dashboardMarkup(progress, now = new Date()) {
   const { sessions, starter } = readStudyPlan(now);
   const future = upcoming(sessions, now);
   const studied = studyDays();
@@ -139,12 +167,12 @@ export function dashboardMarkup(next, completed, now = new Date()) {
       <time datetime="${dayKey(now)}">${fullDate.format(now)}</time>
     </div>
     <div class="dashboard-grid">
-      ${renderContinue(next, completed)}
+      ${renderContinue(progress.current)}
       ${renderStreak(now, studied)}
       ${studyScheduleMarkup(now, future, starter, studied)}
       ${renderUpcoming(future)}
     </div>
-    ${renderKnowledge(completed)}
+    ${renderKnowledge(progress)}
   </div>`;
 }
 

@@ -477,8 +477,132 @@
 
 .knowledge-section { display: grid; gap: 11px; }
 .knowledge-section h2 { font-size: 1.45rem; }
+.knowledge-summary {
+  display: grid;
+  grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  gap: 12px 17px;
+  margin-bottom: 3px;
+}
+
+.knowledge-overall,
+.knowledge-next {
+  min-width: 0;
+  padding: 14px 17px;
+  border: 2px solid var(--bito-border);
+  border-bottom-width: 4px;
+  border-radius: 16px;
+}
+
+.knowledge-overall {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+}
+.knowledge-overall > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  font-weight: 800;
+}
+.knowledge-overall > p:last-child { color: var(--bito-muted); font-size: .85rem; }
+.knowledge-overall strong {
+  color: var(--bito-purple-edge);
+  font: 900 clamp(1.9rem, 3.2vw, 2.65rem)/1 var(--bito-display);
+}
+
+.knowledge-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  border-color: var(--bito-purple);
+  background: var(--bito-lavender);
+}
+.knowledge-next-copy { display: grid; justify-items: start; gap: 5px; min-width: 0; }
+.knowledge-next-copy h3 { font: 900 clamp(1.15rem, 2.1vw, 1.55rem)/1.14 var(--bito-display); }
+.knowledge-next-copy p { color: var(--bito-muted); font-size: .9rem; }
+.knowledge-next-copy .button { min-height: 44px; margin-top: 3px; }
+.knowledge-next > .knowledge-marker, .knowledge-next > .art { width: clamp(70px, 9vw, 100px); }
+
+.knowledge-marker {
+  position: relative;
+  display: grid;
+  width: 76px;
+  flex: none;
+  place-items: center;
+}
+.knowledge-marker > .art, .knowledge-marker > .data-cartridge { width: 100%; }
+.knowledge-marker-tag {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font: 900 .75rem/1 var(--bito-display);
+}
+.knowledge-marker[data-marker="next"] .knowledge-marker-tag {
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border: 2px solid var(--bito-purple);
+  border-bottom-width: 3px;
+  border-radius: 9px;
+  background: var(--bito-white);
+  color: var(--bito-purple-edge);
+}
+.knowledge-next .knowledge-marker[data-marker="next"] .knowledge-marker-tag {
+  top: -8px;
+  padding: 5px 12px;
+  font-size: .875rem;
+}
+.knowledge-marker[data-marker="complete"] .knowledge-marker-tag {
+  inset: auto -1px 0 auto;
+  width: 24px;
+  aspect-ratio: 1;
+  border: 2px solid var(--bito-white);
+  border-radius: 50%;
+  background: var(--bito-green);
+  color: var(--bito-white);
+  font-size: .88rem;
+}
+
 .knowledge-section .module-list { gap: 12px 17px; }
-.knowledge-section .module-card { min-height: 100px; }
+.knowledge-section .module-card { min-height: 112px; }
+.knowledge-section .module-copy { width: 100%; min-width: 0; }
+.knowledge-section .module-card[data-knowledge-state="next"] { border-color: var(--bito-purple); }
+.knowledge-section .module-card[data-knowledge-state="complete"] {
+  border-color: var(--bito-success-border);
+  background: var(--bito-mint);
+}
+.knowledge-module-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1px 7px;
+  margin-top: 5px;
+  color: var(--bito-muted);
+  font-size: .8125rem;
+  font-weight: 800;
+}
+.knowledge-module-progress strong { color: var(--bito-purple-edge); }
+.knowledge-section .module-copy .meter { height: 8px; }
+.knowledge-section .module-card[data-knowledge-state="complete"] .meter::-webkit-progress-value { background: var(--bito-green); }
+.knowledge-section .module-card[data-knowledge-state="complete"] .meter::-moz-progress-bar { background: var(--bito-green); }
+
+.module-detail-progress { display: grid; gap: 5px; max-width: 475px; }
+.module-detail-progress p { color: var(--bito-muted); font-size: .875rem; }
+.module-detail-progress strong { color: var(--bito-purple-edge); }
+.lesson-card[aria-current="step"] .lesson-copy span { color: var(--bito-purple-edge); font-weight: 800; }
+
+@media (max-width: 640px) {
+  .knowledge-summary { grid-template-columns: minmax(0, 1fr); }
+  .knowledge-section .module-card { min-height: 98px; padding-inline: 12px; gap: 10px; }
+  .knowledge-marker { width: 58px; }
+  .knowledge-next { gap: 11px; padding: 12px; }
+}
+
 .knowledge-section > h2:focus,
 #study-plan:focus {
   width: fit-content;

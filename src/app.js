@@ -7,7 +7,8 @@ import './reviewer/styles.css';
 import { cartridge, illustration } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { connectStudyCalendar } from './study-calendar.js';
-import { completeReviewer, lastLesson, recordStudyDay, rememberLesson, reviewedModules, studyKeys } from './study-plan.js';
+import { completeReviewer, lastLearningActivity, recordStudyDay, rememberLesson, rememberReviewer, reviewedModules, studyKeys } from './study-plan.js';
+import { learningProgress, moduleProgress, percentComplete, remainingLabel } from './learning-progress.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
@@ -89,23 +90,6 @@ function renderHero(label, title, description) {
     </div>`;
 }
 
-function progressLabel(module) {
-  const count = module.lessons.filter(({ id }) => completed.has(id)).length;
-  return count + ' of ' + module.lessons.length + ' complete';
-}
-
-function resumeTarget() {
-  const last = lessonById.get(lastLesson());
-  if (last?.lesson.questions && !completed.has(last.lesson.id)) return last;
-
-  const quizzes = [...lessonById.values()].filter(({ lesson }) => lesson.questions);
-  const unfinished = quizzes.filter(({ lesson }) => !completed.has(lesson.id));
-  return unfinished.find(({ module }) => module === last?.module)
-    ?? unfinished[0]
-    ?? quizzes.find(({ module }) => module === last?.module)
-    ?? quizzes[0];
-}
-
 function selectDashboardLink(section) {
   for (const link of dashboardLinks) {
     if (link.dataset.dashboardLink === section) {
@@ -117,7 +101,8 @@ function selectDashboardLink(section) {
 }
 
 function renderDashboard(section, focus, scrollToSection) {
-  renderScreen(dashboardMarkup(resumeTarget(), completed), { focus: focus && section === 'home' });
+  const progress = learningProgress(completed, reviewedModules(), lastLearningActivity());
+  renderScreen(dashboardMarkup(progress), { focus: focus && section === 'home' });
   selectDashboardLink(section);
   if (section !== 'home' && scrollToSection) {
     const heading = document.getElementById(section);
@@ -202,12 +187,14 @@ function handleReview(action) {
 
 function renderModule(module, focus) {
   const { lessons } = module;
-  const finished = reviewedModules().has(module.id);
+  const progress = moduleProgress(module, completed, reviewedModules(), lastLearningActivity());
+  const finished = progress.reviewerDone;
   const cards = lessons.map((lesson) => {
     const done = completed.has(lesson.id);
     const state = done ? 'completed' : finished ? 'available' : 'locked';
     const count = lesson.questions.length;
-    const detail = (done ? 'Completed' : lesson.topic) + ' · ' + count + (count === 1 ? ' question' : ' questions');
+    const current = progress.next?.href === lessonLink(lesson);
+    const detail = (done ? 'Completed' : current ? 'Next quiz' : lesson.topic) + ' · ' + count + (count === 1 ? ' question' : ' questions');
     const content = `
       ${cartridge(module, state)}
       <span class="lesson-copy">
@@ -215,22 +202,26 @@ function renderModule(module, focus) {
         <span>${detail}</span>
       </span>`;
     return state === 'locked' ? `<li><div class="lesson-card" data-state="locked">${content}</div></li>`
-      : `<li><a class="lesson-card" data-state="${state}" href="${lessonLink(lesson)}">${content}</a></li>`;
+      : `<li><a class="lesson-card" data-state="${state}"${current ? ' aria-current="step"' : ''} href="${lessonLink(lesson)}">${content}</a></li>`;
   }).join('');
 
   renderScreen(`
     <section class="path" aria-labelledby="screen-heading">
       <a class="back-link" href="#knowledge-zone"><span aria-hidden="true">←</span> All modules</a>
       ${renderHero('Module ' + module.number, module.title, module.intro)}
+      <div class="module-detail-progress">
+        <progress class="meter" aria-label="${module.title} progress" max="${progress.total}" value="${progress.done}"></progress>
+        <p><strong>${percentComplete(progress.done, progress.total)}% complete</strong> · ${remainingLabel(progress)}</p>
+      </div>
       <section class="module-reviewer" aria-labelledby="reviewer-heading">
         ${cartridge(module, finished ? 'completed' : 'available')}
         <div><h2 id="reviewer-heading">Module reviewer</h2><p>${finished ? 'Review complete' : '5–10 minutes with checkpoints'}</p></div>
-        <a class="button ${finished ? 'secondary' : 'primary'}" href="#reviewer/${module.id}">${finished ? 'Read again' : 'Open reviewer'}</a>
+        <a class="button ${finished ? 'secondary' : 'primary'}" href="#reviewer/${module.id}">${finished ? 'Read again' : progress.next.action}</a>
       </section>
       <section class="lesson-section" aria-labelledby="lessons-heading">
         <div class="section-heading">
           <h2 id="lessons-heading">Quizzes</h2>
-          <p>${finished ? progressLabel(module) : 'Finish the reviewer to unlock the quizzes.'}</p>
+          <p>${finished ? (lessons.length - progress.pending.length) + ' of ' + lessons.length + ' complete' : 'Finish the reviewer to unlock the quizzes.'}</p>
         </div>
         <ul class="lesson-list">${cards}</ul>
       </section>
@@ -373,7 +364,9 @@ function renderRoute(focus = true, scrollToSection = focus) {
 
   if (fragment === 'reviewer' && moduleById.has(id)) {
     const module = moduleById.get(id);
-    renderScreen(reviewerMarkup(module, reviewedModules().has(id)), { focus, module, title: module.title + ' reviewer' });
+    const finished = reviewedModules().has(id);
+    if (!finished) rememberReviewer(id);
+    renderScreen(reviewerMarkup(module, finished), { focus, module, title: module.title + ' reviewer' });
     return;
   }
 
@@ -403,7 +396,7 @@ function renderRoute(focus = true, scrollToSection = focus) {
       }
       if (isUnlocked(target.module, target.lesson)) {
         attempt = { module: target.module, lesson: target.lesson, hintOpen: false };
-        rememberLesson(target.lesson.id);
+        if (target.lesson.questions && !completed.has(id)) rememberLesson(id);
         if (target.lesson.questions) startQuiz(focus);
         else renderQuestion();
         return;

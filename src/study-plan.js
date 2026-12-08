@@ -108,8 +108,14 @@ export function rememberLesson(id) {
   write(studyKeys.resume, id);
 }
 
-export function lastLesson() {
-  return read(studyKeys.resume);
+export function rememberReviewer(id) {
+  write(studyKeys.resume, { reviewer: id });
+}
+
+export function lastLearningActivity() {
+  const saved = read(studyKeys.resume);
+  if (typeof saved === 'string') return { quiz: saved };
+  return { reviewer: saved?.reviewer };
 }
 
 export function studyDays() {
