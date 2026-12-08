@@ -1,5 +1,6 @@
 import { cartridge, illustration } from './artwork.js';
 import { modules } from './lessons.js';
+import { loadReviewDraft } from './flashcard-session.js';
 
 const cardsBySubject = {
   'software-development': [
@@ -113,6 +114,8 @@ export function flashcardsMarkup() {
     const ratings = cardRatings(deck);
     const reviewed = ratings.size;
     const marked = [...ratings.values()].filter((rating) => rating === 'again').length;
+    const unfinished = loadReviewDraft(deck, 'all');
+    const markedDraft = loadReviewDraft(deck, 'marked');
     return `
       <li class="flash-deck-item">
         <a class="module-card flash-deck" href="#flashcards/${module.id}">
@@ -121,10 +124,11 @@ export function flashcardsMarkup() {
             <h2>${module.title}</h2>
             <p>${cards.length} cards</p>
             <span class="module-progress">${reviewed} of ${cards.length} reviewed</span>
+            ${unfinished ? `<span class="deck-resume">Unfinished review · Card ${unfinished.index + 1} of ${unfinished.cards.length}</span>` : ''}
           </div>
         </a>
-        ${marked ? `<a class="flash-deck-review" href="#flashcards/${module.id}/marked">
-          Study ${marked} marked ${marked === 1 ? 'card' : 'cards'}
+        ${marked || markedDraft ? `<a class="flash-deck-review" href="#flashcards/${module.id}/marked">
+          ${markedDraft ? 'Continue marked review' : 'Study ' + marked + ' marked ' + (marked === 1 ? 'card' : 'cards')}
         </a>` : ''}
       </li>`;
   }).join('');
@@ -139,14 +143,45 @@ export function flashcardsMarkup() {
     </section>`;
 }
 
-export function reviewMarkup({ deck, cards, index, revealed }) {
+export function reviewChoiceMarkup({ deck, mode, cards, draft, notice }) {
+  const label = mode === 'marked' ? 'Marked flashcards' : 'Flashcards';
+  const total = cards.length;
+  const cardCount = total === 1 ? '1 card' : total + ' cards';
+
+  return `
+    <section class="flash-review" aria-labelledby="screen-heading">
+      <a class="back-link" href="#flashcards"><span aria-hidden="true">←</span> All decks</a>
+      <div class="flash-summary">
+        <div class="flashcards-heading">
+          <p class="eyebrow">${label}</p>
+          <h1 id="screen-heading" tabindex="-1">${deck.module.title}</h1>
+          ${draft
+            ? '<p>You have an unfinished review. Continue where you left off or start a new pass.</p>'
+            : `<p>${cardCount}. Try to recall each answer, then reveal it to check.</p>`}
+        </div>
+        ${illustration('welcome')}
+      </div>
+      ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
+      ${draft ? `<div class="flash-resume-progress">
+        <p>Card <strong>${draft.index + 1} of ${draft.cards.length}</strong>${draft.shuffled ? ' · Shuffled' : ''}</p>
+        <progress class="meter" aria-label="Cards reviewed in saved pass" value="${draft.index}" max="${draft.cards.length}"></progress>
+      </div>` : ''}
+      <div class="mode-actions flashcard-actions resume-actions">
+        ${draft ? '<button type="button" class="button primary" data-review="continue">Continue review</button>' : ''}
+        <button type="button" class="button ${draft ? 'secondary' : 'primary'}" data-review="start">${draft ? 'Start over' : 'Start review'}</button>
+        ${total > 1 ? `<button type="button" class="button secondary" data-review="shuffle">${draft ? 'Shuffle and start over' : 'Shuffle and start'}</button>` : ''}
+      </div>
+    </section>`;
+}
+
+export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled }) {
   const { module } = deck;
   const card = cards[index];
   return `
     <section class="flash-review" aria-labelledby="screen-heading">
       <a class="back-link" href="#flashcards"><span aria-hidden="true">←</span> All decks</a>
       <div class="flashcards-heading">
-        <p class="eyebrow">Flashcards</p>
+        <p class="eyebrow">${mode === 'marked' ? 'Marked flashcards' : 'Flashcards'}${shuffled ? ' · Shuffled' : ''}</p>
         <h1 id="screen-heading" tabindex="-1">${module.title}</h1>
       </div>
       <div class="flashcard-meter">
@@ -172,7 +207,7 @@ export function reviewMarkup({ deck, cards, index, revealed }) {
     </section>`;
 }
 
-export function reviewResultMarkup({ deck, cards, again }) {
+export function reviewResultMarkup({ deck, mode, cards, again }) {
   const known = cards.length - again.length;
   const label = (count) => count === 1 ? '1 card' : count + ' cards';
   return `
@@ -192,8 +227,12 @@ export function reviewResultMarkup({ deck, cards, again }) {
       </dl>
       <div class="mode-actions flashcard-actions">
         ${again.length
-          ? '<button type="button" class="button primary" data-review="retry">Study marked cards</button>'
-          : '<button type="button" class="button secondary" data-review="restart">Review entire deck</button>'}
+          ? mode === 'marked'
+            ? '<button type="button" class="button primary" data-review="retry">Study marked cards</button>'
+            : `<a class="button primary" href="#flashcards/${deck.module.id}/marked">Study marked cards</a>`
+          : mode === 'all'
+            ? '<button type="button" class="button secondary" data-review="restart">Review entire deck</button>'
+            : `<a class="button secondary" href="#flashcards/${deck.module.id}">Review entire deck</a>`}
         <a class="button ${again.length ? 'secondary' : 'primary'}" href="#module/${deck.module.id}">Go to quizzes</a>
       </div>
     </section>`;

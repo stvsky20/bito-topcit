@@ -177,3 +177,32 @@
 
 .flashcard-answer:focus-within { border-color: var(--outcome-ink); }
 .flashcard-answer h3:focus { outline: 0; }
+
+.deck-resume {
+  color: var(--bito-muted);
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+.flash-resume-progress {
+  display: grid;
+  gap: 7px;
+  padding: 12px 15px;
+  border: 2px solid var(--bito-border);
+  border-radius: 13px;
+  background: var(--bito-lavender);
+  color: var(--bito-purple-edge);
+  font-size: .875rem;
+}
+
+@media (max-width: 560px) {
+  .resume-actions > .button { align-self: stretch; }
+  .resume-actions > [data-review="continue"] { flex-basis: 100%; }
+}
+
+.review-notice {
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: var(--bito-amber);
+  color: var(--bito-ink);
+}

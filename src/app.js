@@ -6,7 +6,8 @@ import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { lastLesson, recordStudyDay, rememberLesson, studyKeys } from './study-plan.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
-import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewMarkup, reviewResultMarkup, storeFlashcardRating } from './flashcards.js';
+import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating } from './flashcards.js';
+import { flashcardSessionPrefix, loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
 
 const main = document.querySelector('#main');
 const headerContext = document.querySelector('#header-context');
@@ -118,39 +119,74 @@ function renderDecks(focus) {
   selectDashboardLink('flashcards');
 }
 
-function startReview(deck, cards = deck.cards, focus = true) {
-  review = { deck, cards, index: 0, revealed: false, again: [] };
+function openReview(deck, mode, focus = true, notice) {
+  const draft = loadReviewDraft(deck, mode);
+  let cards = deck.cards;
+  if (mode === 'marked') {
+    cards = draft ? deck.cards.filter((card) => draft.cards.includes(card)) : markedFlashcards(deck);
+  }
+
+  if (cards.length === 0) {
+    history.replaceState(null, '', '#flashcards/' + deck.module.id);
+    openReview(deck, 'all', focus, notice);
+    return;
+  }
+
+  review = { deck, mode, cards, draft, setup: true, notice };
   renderReview(focus);
 }
 
 function renderReview(focus = true) {
-  const markup = review.index === review.cards.length ? reviewResultMarkup(review) : reviewMarkup(review);
+  const markup = review.setup ? reviewChoiceMarkup(review)
+    : review.index === review.cards.length ? reviewResultMarkup(review) : reviewMarkup(review);
   renderScreen(markup, { focus, title: 'Flashcards · ' + review.deck.module.title });
   selectDashboardLink('flashcards');
 }
 
+function saveCurrentReview() {
+  if (saveReviewDraft(review)) return true;
+  openReview(review.deck, review.mode, true, 'This review changed in another tab. Choose how to continue.');
+  return false;
+}
+
 function handleReview(action) {
-  if (action === 'retry' || action === 'restart') {
-    if (review.index !== review.cards.length) return;
-    startReview(review.deck, action === 'retry' ? review.again : review.deck.cards);
+  if (review.setup) {
+    if (action === 'continue' && review.draft) {
+      review = review.draft;
+    } else if (action === 'start' || action === 'shuffle') {
+      const { deck, mode, cards } = review;
+      const shuffled = action === 'shuffle';
+      review = { deck, mode, cards: shuffled ? shuffleCards(cards) : cards, index: 0, revealed: false, shuffled, again: [] };
+      saveReviewDraft(review, { replace: true });
+    } else {
+      return;
+    }
+    renderReview();
+    return;
+  }
+
+  if (review.index === review.cards.length) {
+    if (action === 'retry' || action === 'restart') {
+      openReview(review.deck, action === 'retry' ? 'marked' : 'all');
+    }
     return;
   }
 
   const card = review.cards[review.index];
-  if (!card) return;
-
   if (action === 'reveal') {
     review.revealed = true;
+    if (!saveCurrentReview()) return;
     renderReview(false);
     document.querySelector('#flash-answer').focus();
     return;
   }
 
   if (!review.revealed || !['known', 'again'].includes(action)) return;
-  storeFlashcardRating(review.deck, card, action);
   if (action === 'again') review.again.push(card);
   review.index += 1;
   review.revealed = false;
+  if (!saveCurrentReview()) return;
+  storeFlashcardRating(review.deck, card, action);
   if (review.index === review.cards.length) recordStudyDay();
   renderReview();
 }
@@ -314,9 +350,7 @@ function renderRoute(focus = true, scrollToSection = focus) {
   if (fragment === 'flashcards') {
     const deck = flashcardDecks.find(({ module }) => module.id === id);
     if (deck) {
-      const cards = mode === 'marked' ? markedFlashcards(deck) : deck.cards;
-      if (cards.length === 0) history.replaceState(null, '', '#flashcards/' + deck.module.id);
-      startReview(deck, cards.length ? cards : deck.cards, focus);
+      openReview(deck, mode === 'marked' ? 'marked' : 'all', focus);
     } else {
       if (id) history.replaceState(null, '', '#flashcards');
       renderDecks(focus);
@@ -397,9 +431,10 @@ document.querySelector('.skip-link').addEventListener('click', (event) => {
 
 window.addEventListener('hashchange', () => renderRoute());
 window.addEventListener('storage', ({ key }) => {
-  if (key !== null && key !== progressKey && key !== flashcardKey && !Object.values(studyKeys).includes(key)) return;
+  if (key !== null && key !== progressKey && key !== flashcardKey
+    && !key.startsWith(flashcardSessionPrefix) && !Object.values(studyKeys).includes(key)) return;
   if (key === null || key === progressKey) completed = readProgress();
-  if (!attempt && !review) renderRoute(false);
+  if (!attempt && (!review || review.setup)) renderRoute(false);
 });
 
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
