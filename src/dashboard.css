@@ -392,7 +392,8 @@
 .calendar-key li { display: inline-flex; align-items: center; gap: 6px; }
 
 .calendar-key-studied,
-.calendar-key-planned {
+.calendar-key-planned,
+.calendar-key-mock {
   display: block;
   height: 13px;
   border-radius: 999px;
@@ -410,12 +411,44 @@
   box-shadow: inset 0 -2px var(--bito-purple-edge);
 }
 
+.calendar-key-mock {
+  width: 13px;
+  background: var(--bito-exam);
+  box-shadow: inset 0 -2px var(--bito-exam-ink);
+}
+
+.calendar-day[data-mock="true"] .calendar-number {
+  background: var(--bito-exam);
+  box-shadow: inset 0 -3px var(--bito-exam-ink);
+  color: var(--bito-white);
+}
+.calendar-day[data-mock="true"] .calendar-date[aria-current="date"] .calendar-number {
+  outline: 2px solid var(--bito-exam-ink);
+  outline-offset: 2px;
+}
+
 .upcoming-card { align-self: start; }
 
 .upcoming-list { display: grid; gap: 7px; }
 .upcoming-item { display: flex; align-items: center; gap: 10px; }
 .upcoming-item strong { font-size: .875rem; font-weight: 800; }
 .upcoming-item p { color: var(--bito-muted); font-size: .8rem; }
+
+.upcoming-mock {
+  min-height: 52px;
+  padding: 5px 9px 5px 5px;
+  border: 2px solid var(--bito-exam-border);
+  border-bottom-width: 3px;
+  border-radius: 12px;
+  background: var(--bito-exam-paper);
+  color: var(--bito-exam-ink);
+}
+
+.upcoming-mock:hover { border-color: var(--bito-exam); }
+.upcoming-mock .session-date { background: var(--bito-white); color: var(--bito-exam-ink); }
+.upcoming-mock div strong { display: flex; align-items: center; gap: 5px; }
+.upcoming-mock svg { width: 16px; height: 16px; }
+.upcoming-mock-arrow { margin-inline-start: auto; font-weight: 800; }
 
 .session-date {
   display: grid;
@@ -483,6 +516,7 @@
 }
 
 .planner-form label:first-child,
+.planner-form [data-planner-subject],
 .planner-form .primary { grid-column: 1 / -1; }
 
 .planner-form input,
@@ -503,6 +537,7 @@
 .planner-sessions li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--bito-border); padding: 7px 0; }
 .planner-sessions li > span { display: grid; color: var(--bito-muted); font-size: .875rem; }
 .planner-sessions strong { color: var(--bito-ink); }
+.planner-sessions .planner-mock strong { color: var(--bito-exam-ink); }
 
 @media (max-width: 1130px) {
   :root { --rail-width: 194px; }

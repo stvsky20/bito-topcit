@@ -6,6 +6,11 @@ export const studyKeys = {
   resume: 'bito.topcit.resume-lesson',
 };
 const subjectIds = new Set(subjects.map(({ id }) => id));
+export const mockTestKind = 'mock-test';
+
+export function isMockTest(session) {
+  return session.kind === mockTestKind;
+}
 const fallback = new Map();
 
 function read(key) {
@@ -61,7 +66,8 @@ export function readStudyPlan(now = new Date()) {
     return {
       starter: false,
       sessions: saved.filter((session) => session && typeof session.id === 'string' && /^[\w-]{1,100}$/.test(session.id)
-        && subjectIds.has(session.subject) && validDay(session.date) && validTime(session.time)),
+        && (isMockTest(session) || (!session.kind && subjectIds.has(session.subject)))
+        && validDay(session.date) && validTime(session.time)),
     };
   }
 
@@ -77,6 +83,12 @@ export function readStudyPlan(now = new Date()) {
 
 export function saveStudyPlan(sessions) {
   write(studyKeys.plan, sessions);
+}
+
+export function completeScheduledMockTest(id) {
+  const { sessions } = readStudyPlan();
+  const remaining = sessions.filter((session) => !isMockTest(session) || session.id !== id);
+  if (remaining.length !== sessions.length) saveStudyPlan(remaining);
 }
 
 export function rememberLesson(id) {

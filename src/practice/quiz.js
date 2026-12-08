@@ -15,26 +15,34 @@ function quizPosition({ module, lesson, questionIndex }) {
     <progress class="question-progress" value="${position}" max="${total}" aria-label="Question position">${position} of ${total}</progress>`;
 }
 
-export function quizQuestionMarkup(attempt) {
-  const item = attempt.lesson.questions[attempt.questionIndex];
-  const options = item.choices.map((label, index) => `
+export function questionContent(item) {
+  return `
+    <h1 id="screen-heading" tabindex="-1">${escapeHtml(item.prompt)}</h1>
+    ${item.scenario ? `<p class="quiz-scenario">${escapeHtml(item.scenario)}</p>` : ''}
+    ${promptMaterial(item)}`;
+}
+
+export function answerOptions(item, { name = 'answer', selected = null, required = true } = {}) {
+  return item.choices.map((label, index) => `
     <label class="answer">
-      <input type="radio" name="answer" value="${index}" required>
+      <input type="radio" name="${name}" value="${index}"${index === selected ? ' checked' : ''}${required ? ' required' : ''}>
       <span class="quiz-option-text">${escapeHtml(label)}</span>
     </label>`).join('');
+}
+
+export function quizQuestionMarkup(attempt) {
+  const item = attempt.lesson.questions[attempt.questionIndex];
   return `
     <section class="lesson-screen quiz-question" aria-labelledby="screen-heading">
       <a class="back-link" href="#module/${attempt.module.id}"><span aria-hidden="true">←</span> All quizzes</a>
       ${quizPosition(attempt)}
       <div class="question-layout">
         <div class="question-body">
-          <h1 id="screen-heading" tabindex="-1">${escapeHtml(item.prompt)}</h1>
-          ${item.scenario ? `<p class="quiz-scenario">${escapeHtml(item.scenario)}</p>` : ''}
-          ${promptMaterial(item)}
+          ${questionContent(item)}
           <form id="answer-form">
             <fieldset>
               <legend class="quiz-instructions">Select one answer.</legend>
-              ${options}
+              ${answerOptions(item)}
             </fieldset>
           </form>
         </div>

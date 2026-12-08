@@ -1,7 +1,7 @@
 import streakArt from './assets/streak.svg?raw';
-import { cartridge, illustration } from './artwork.js';
+import { cartridge, illustration, mockTestIcon } from './artwork.js';
 import { subjects } from './lessons.js';
-import { dateFor, dayKey, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
+import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
 import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
 
 const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
@@ -37,19 +37,33 @@ function renderContinue({ module, lesson }, completed) {
 }
 
 function renderUpcoming(sessions) {
-  const items = sessions.slice(0, 3).map((session) => {
+  const studies = sessions.filter((session) => !isMockTest(session)).slice(0, 3);
+  const mocks = sessions.filter(isMockTest).slice(0, 3);
+  const visible = new Set([...studies, ...mocks]);
+  const items = sessions.filter((session) => visible.has(session)).map((session) => {
     const date = dateFor(session.date);
-    const subject = subjectById.get(session.subject);
-    return `<li class="upcoming-item">
+    const dateChip = `
       <time datetime="${session.date}T${session.time}" class="session-date" aria-label="${fullDate.format(date)}">
         <span>${month.format(date)}</span><strong>${date.getDate()}</strong>
-      </time>
-      <div><strong>${subject.title}</strong><p>${weekday.format(date)}, ${sessionTime(session)}</p></div>
+      </time>`;
+    const when = `<p>${weekday.format(date)}, ${sessionTime(session)}</p>`;
+    if (isMockTest(session)) {
+      return `<li>
+        <a class="upcoming-item upcoming-mock" href="#mock-test/${session.id}">
+          ${dateChip}
+          <div><strong>${mockTestIcon} Mock test</strong>${when}</div>
+          <span class="upcoming-mock-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>`;
+    }
+    return `<li class="upcoming-item">
+      ${dateChip}
+      <div><strong>${subjectById.get(session.subject).title}</strong>${when}</div>
     </li>`;
   }).join('');
   return `<section class="dash-panel upcoming-card" aria-labelledby="upcoming-heading">
     <h2 id="upcoming-heading">Upcoming studies</h2>
-    ${items ? `<ul class="upcoming-list">${items}</ul>` : '<p class="dashboard-muted">Your next study session will appear here when you plan it.</p>'}
+    ${items ? `<ul class="upcoming-list">${items}</ul>` : '<p class="dashboard-muted">Planned study sessions and mock tests will appear here.</p>'}
   </section>`;
 }
 
@@ -135,26 +149,44 @@ export function connectStudyPlanner(refresh) {
   const date = form.elements.namedItem('date');
   const time = form.elements.namedItem('time');
   const subject = form.elements.namedItem('subject');
+  const activity = form.elements.namedItem('activity');
+  const subjectField = form.querySelector('[data-planner-subject]');
+  const submit = form.querySelector('[type="submit"]');
   const sessions = document.querySelector('#planner-sessions');
   const status = document.querySelector('#planner-status');
+  let openerId;
 
   subject.innerHTML = subjects.map(({ id, title }) => `<option value="${id}">${title}</option>`).join('');
+
+  function setActivity() {
+    const mock = activity.value === mockTestKind;
+    subjectField.hidden = mock;
+    subject.disabled = mock;
+    submit.textContent = mock ? 'Schedule mock test' : 'Add session';
+  }
 
   function renderSessions() {
     const plan = upcoming(readStudyPlan().sessions);
     sessions.innerHTML = plan.length ? plan.map((session) => {
-      const subjectName = subjectById.get(session.subject).title;
-      return `<li>
-        <span><strong>${subjectName}</strong><span>${shortDate.format(dateFor(session.date))}, ${sessionTime(session)}</span></span>
+      const mock = isMockTest(session);
+      const label = mock ? 'Mock test' : subjectById.get(session.subject).title;
+      const formattedDate = shortDate.format(dateFor(session.date));
+      const formattedTime = sessionTime(session);
+      return `<li${mock ? ' class="planner-mock"' : ''}>
+        <span><strong>${label}</strong><span>${formattedDate}, ${formattedTime}</span></span>
         <button type="button" class="button secondary" data-remove-session="${session.id}"
-          aria-label="Remove ${subjectName} on ${shortDate.format(dateFor(session.date))} at ${sessionTime(session)}">Remove</button>
+          aria-label="Remove ${label} on ${formattedDate} at ${formattedTime}">Remove</button>
       </li>`;
-    }).join('') : '<li>No upcoming sessions.</li>';
+    }).join('') : '<li>No upcoming activities.</li>';
   }
 
   document.querySelector('#main').addEventListener('click', ({ target }) => {
-    if (!target.closest('[data-open-planner]')) return;
+    const opener = target.closest('[data-open-planner]');
+    if (!opener) return;
+    openerId = opener.id;
     form.reset();
+    activity.value = opener.dataset.openPlanner === mockTestKind ? mockTestKind : 'study';
+    setActivity();
     time.setCustomValidity('');
     date.min = dayKey();
     date.value = dayKey(suggestedStudyDate());
@@ -165,20 +197,27 @@ export function connectStudyPlanner(refresh) {
     document.querySelector('#planner-heading').focus();
   });
 
+  activity.addEventListener('change', setActivity);
   form.addEventListener('input', () => time.setCustomValidity(''));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const plan = readStudyPlan().sessions;
+    const mock = activity.value === mockTestKind;
+    if (!mock && !subjectById.has(subject.value)) return;
     const id = globalThis.crypto?.randomUUID?.() ?? 'session-' + Date.now().toString(36);
-    const session = { id, subject: subject.value, date: date.value, time: time.value };
-    if (!subjectById.has(session.subject)) return;
+    const session = {
+      id, date: date.value, time: time.value,
+      ...(mock ? { kind: mockTestKind } : { subject: subject.value }),
+    };
     if (!upcoming([session]).length) {
       time.setCustomValidity('Choose a date and time in the future.');
       time.reportValidity();
       return;
     }
-    if (plan.some((item) => item.subject === session.subject && item.date === session.date && item.time === session.time)) {
-      time.setCustomValidity('That subject is already scheduled at this time.');
+    const duplicate = plan.some((item) => item.date === session.date && item.time === session.time
+      && (mock ? isMockTest(item) : item.subject === session.subject));
+    if (duplicate) {
+      time.setCustomValidity(mock ? 'A mock test is already scheduled at this time.' : 'That subject is already scheduled at this time.');
       time.reportValidity();
       return;
     }
@@ -186,21 +225,24 @@ export function connectStudyPlanner(refresh) {
     showStudyMonth(dateFor(session.date));
     renderSessions();
     refresh();
-    status.textContent = 'Study session added.';
+    status.textContent = mock ? 'Mock test scheduled.' : 'Study session added.';
   });
 
   sessions.addEventListener('click', ({ target }) => {
     const button = target.closest('[data-remove-session]');
     if (!button) return;
-    saveStudyPlan(readStudyPlan().sessions.filter(({ id }) => id !== button.dataset.removeSession));
+    const plan = readStudyPlan().sessions;
+    const removed = plan.find(({ id }) => id === button.dataset.removeSession);
+    if (!removed) return;
+    saveStudyPlan(plan.filter(({ id }) => id !== removed.id));
     time.setCustomValidity('');
     renderSessions();
     refresh();
     document.querySelector('#planner-sessions-heading').focus();
-    status.textContent = 'Study session removed.';
+    status.textContent = isMockTest(removed) ? 'Mock test removed.' : 'Study session removed.';
   });
 
   document.querySelector('[data-plan-close]').addEventListener('click', () => dialog.close());
   document.querySelector('#planner-sessions-heading').tabIndex = -1;
-  dialog.addEventListener('close', () => document.querySelector('#open-planner')?.focus());
+  dialog.addEventListener('close', () => document.getElementById(openerId)?.focus());
 }

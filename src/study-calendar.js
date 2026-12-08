@@ -1,4 +1,4 @@
-import { dayKey, offsetDay, readStudyPlan, studyDays, upcoming } from './study-plan.js';
+import { dayKey, isMockTest, offsetDay, readStudyPlan, studyDays, upcoming } from './study-plan.js';
 
 const monthLabel = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' });
 const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -25,7 +25,11 @@ function calendarWeeks(month, now, sessions, studied) {
   const weeks = Math.ceil((lead + end.getDate()) / 7);
   const today = dayKey(now);
   const planned = new Map();
-  for (const { date } of sessions) planned.set(date, (planned.get(date) ?? 0) + 1);
+  for (const session of sessions) {
+    const counts = planned.get(session.date) ?? { studies: 0, mocks: 0 };
+    counts[isMockTest(session) ? 'mocks' : 'studies'] += 1;
+    planned.set(session.date, counts);
+  }
 
   return Array.from({ length: weeks }, (_, week) => {
     const dates = Array.from({ length: 7 }, (_, column) => offsetDay(start, week * 7 + column));
@@ -37,12 +41,13 @@ function calendarWeeks(month, now, sessions, studied) {
 
       const key = keys[column];
       const current = key === today;
-      const count = planned.get(key) ?? 0;
+      const { studies = 0, mocks = 0 } = planned.get(key) ?? {};
       const status = [dateLabel.format(date)];
       if (current) status.push('today');
       if (done[column]) status.push('studied');
-      if (count) status.push(count + (count === 1 ? ' planned session' : ' planned sessions'));
-      return `<li class="calendar-day" data-studied="${done[column]}" data-planned="${count > 0}"
+      if (studies) status.push(studies + (studies === 1 ? ' planned session' : ' planned sessions'));
+      if (mocks) status.push(mocks + (mocks === 1 ? ' planned mock test' : ' planned mock tests'));
+      return `<li class="calendar-day" data-studied="${done[column]}" data-planned="${studies > 0}" data-mock="${mocks > 0}"
         data-start="${!done[column - 1]}" data-end="${!done[column + 1]}">
         <time class="calendar-date" datetime="${key}"${current ? ' aria-current="date"' : ''}>
           <span class="sr-only">${status.join(', ')}</span>
@@ -65,8 +70,13 @@ function monthButton(change, label, points) {
 export function studyScheduleMarkup(now, sessions, starter, studied) {
   const month = chosenMonth ?? monthStart(now);
   const weekEnd = dayKey(offsetDay(now, 6));
-  const nextSeven = sessions.filter(({ date }) => date <= weekEnd).length;
-  const summary = nextSeven + (nextSeven === 1 ? ' session' : ' sessions') + ' in the next 7 days';
+  const nextSeven = sessions.filter(({ date }) => date <= weekEnd);
+  const mocks = nextSeven.filter(isMockTest).length;
+  const studies = nextSeven.length - mocks;
+  const summary = [
+    !mocks || studies ? studies + (studies === 1 ? ' session' : ' sessions') : '',
+    mocks ? mocks + (mocks === 1 ? ' mock test' : ' mock tests') : '',
+  ].filter(Boolean).join(' and ') + ' in the next 7 days';
 
   return `
     <section class="dash-panel plan-card" aria-labelledby="study-plan">
@@ -87,7 +97,8 @@ export function studyScheduleMarkup(now, sessions, starter, studied) {
         <div class="calendar-weeks" id="calendar-weeks" role="group" aria-labelledby="calendar-month">${calendarWeeks(month, now, sessions, studied)}</div>
         <ul class="calendar-key" aria-label="Calendar symbols" role="list">
           <li><span class="calendar-key-studied" aria-hidden="true"></span> Studied</li>
-          <li><span class="calendar-key-planned" aria-hidden="true"></span> Planned</li>
+          <li><span class="calendar-key-planned" aria-hidden="true"></span> Study plan</li>
+          <li><span class="calendar-key-mock" aria-hidden="true"></span> Mock test</li>
         </ul>
       </div>
     </section>`;

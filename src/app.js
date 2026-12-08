@@ -2,6 +2,7 @@ import './styles.css';
 import './dashboard.css';
 import './flashcards.css';
 import './practice/practice.css';
+import './practice/mock-test.css';
 import { cartridge, illustration } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { connectStudyCalendar } from './study-calendar.js';
@@ -9,6 +10,7 @@ import { lastLesson, recordStudyDay, rememberLesson, studyKeys } from './study-p
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
+import { connectMockTest, mockTestKey } from './practice/mock-test.js';
 import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating } from './flashcards.js';
 import { flashcardSessionPrefix, loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
 
@@ -104,7 +106,7 @@ function resumeTarget() {
 function selectDashboardLink(section) {
   for (const link of dashboardLinks) {
     if (link.dataset.dashboardLink === section) {
-      link.setAttribute('aria-current', ['home', 'flashcards'].includes(section) ? 'page' : 'location');
+      link.setAttribute('aria-current', ['home', 'flashcards', 'mock-test'].includes(section) ? 'page' : 'location');
     } else {
       link.removeAttribute('aria-current');
     }
@@ -358,6 +360,11 @@ function renderRoute(focus = true, scrollToSection = focus) {
   attempt = undefined;
   review = undefined;
 
+  if (fragment === 'mock-test') {
+    mockTest.open(id, focus);
+    return;
+  }
+
   if (fragment === 'flashcards') {
     const deck = flashcardDecks.find(({ module }) => module.id === id);
     if (deck) {
@@ -456,13 +463,18 @@ document.querySelector('.skip-link').addEventListener('click', (event) => {
 
 window.addEventListener('hashchange', () => renderRoute());
 window.addEventListener('storage', ({ key }) => {
-  if (key !== null && key !== progressKey && key !== flashcardKey
+  if (key !== null && key !== progressKey && key !== flashcardKey && key !== mockTestKey
     && !key.startsWith(flashcardSessionPrefix) && !Object.values(studyKeys).includes(key)) return;
   if (key === null || key === progressKey) completed = readProgress();
+  if (window.location.hash.split('/')[0] === '#mock-test' && mockTest.isWorking()) return;
   if (!attempt && (!review || review.setup)) renderRoute(false);
 });
 
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
 connectStudyPlanner(() => renderRoute(false));
 connectStudyCalendar();
+const mockTest = connectMockTest(main, (markup, { focus, setup }) => {
+  renderScreen(markup, { focus, title: 'Mock test', module: setup ? undefined : { title: 'TOPCIT mock test' } });
+  selectDashboardLink('mock-test');
+});
 renderRoute(false, true);

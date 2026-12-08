@@ -1,0 +1,139 @@
+.mock-page {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  width: min(100%, 800px);
+  margin-inline: auto;
+}
+
+.mock-page h1 { font-size: clamp(1.625rem, 3.3vw, 2.25rem); }
+.mock-page h1:focus { outline: 0; }
+.mock-page .mock-heading,
+.mock-page .mock-intro,
+.mock-page .mock-score {
+  min-width: 0;
+}
+
+.mock-intro {
+  display: grid;
+  gap: 18px;
+  padding: clamp(16px, 4vw, 29px);
+  border-color: var(--bito-exam-border);
+  background: var(--bito-exam-paper);
+}
+
+.mock-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.mock-heading p { margin-top: 3px; color: var(--bito-muted); }
+.mock-icon {
+  display: grid;
+  width: clamp(44px, 7vw, 62px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid var(--bito-exam-border);
+  border-bottom-width: 4px;
+  border-radius: 16px;
+  background: var(--bito-white);
+  color: var(--bito-exam-ink);
+}
+.mock-icon svg { width: 58%; height: auto; }
+
+.mock-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.mock-facts li {
+  padding: 5px 10px;
+  border: 1px solid var(--bito-exam-border);
+  border-radius: 10px;
+  background: var(--bito-white);
+  color: var(--bito-exam-ink);
+}
+.mock-facts strong { font-weight: 800; }
+.mock-booking {
+  color: var(--bito-exam-ink);
+  font-weight: 800;
+}
+
+.mock-test-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.mock-test-bar > p, .mock-progress > p { color: var(--bito-muted); font-size: .875rem; }
+.mock-progress { display: grid; gap: 4px; }
+.mock-progress .question-progress { margin: 0; }
+.mock-progress .question-progress::-webkit-progress-value { background: var(--bito-exam); }
+.mock-progress .question-progress::-moz-progress-bar { background: var(--bito-exam); }
+.mock-page > .question-body { grid-area: auto; min-width: 0; }
+.mock-question .answer, .mock-answer-review .worked-answer { overflow-wrap: anywhere; }
+.mock-test-bar .back-link { margin: 0; }
+.mock-actions .button { min-width: 0; }
+.mock-actions .secondary { background: var(--bito-white); }
+
+.mock-question-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+}
+.mock-question-number.button {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 2px;
+}
+.mock-question-number[data-answered="true"] {
+  border-color: var(--bito-exam);
+  border-bottom-color: var(--bito-exam-ink);
+  background: var(--bito-exam);
+  color: var(--bito-white);
+}
+
+.mock-score {
+  display: grid;
+  gap: 6px;
+  border-color: var(--bito-exam-border);
+  background: var(--bito-exam-paper);
+}
+.mock-score strong {
+  margin-inline-end: 4px;
+  color: var(--bito-exam-ink);
+  font: 900 clamp(2rem, 5vw, 3rem)/1 var(--bito-display);
+}
+.mock-score p { color: var(--bito-exam-ink); font-weight: 800; }
+
+.mock-breakdown { display: grid; gap: 9px; }
+.mock-breakdown ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mock-breakdown li {
+  display: grid;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 2px solid var(--bito-border);
+  border-radius: 13px;
+}
+.mock-breakdown li > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.mock-breakdown strong { flex: none; color: var(--bito-exam-ink); }
+.mock-breakdown .meter { height: 8px; }
+.mock-breakdown .meter::-webkit-progress-value { background: var(--bito-exam); }
+.mock-breakdown .meter::-moz-progress-bar { background: var(--bito-exam); }
+
+@media (max-width: 480px) {
+  .mock-page { gap: 13px; }
+  .mock-breakdown ul { grid-template-columns: minmax(0, 1fr); }
+}
