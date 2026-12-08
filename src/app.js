@@ -1,0 +1,338 @@
+import './styles.css';
+import './dashboard.css';
+import { cartridge, illustration } from './artwork.js';
+import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
+import { lastLesson, recordStudyDay, rememberLesson, studyKeys } from './study-plan.js';
+import { renderJoinExample } from './join-example.js';
+import { modules } from './lessons.js';
+
+const main = document.querySelector('#main');
+const headerContext = document.querySelector('#header-context');
+const rail = document.querySelector('.dashboard-rail');
+const siteHeader = document.querySelector('.site-header');
+const dashboardLinks = rail.querySelectorAll('[data-dashboard-link]');
+const progressKey = 'bito.topcit.completed-lessons';
+const moduleById = new Map(modules.map((module) => [module.id, module]));
+const lessonById = new Map(modules.flatMap((module) =>
+  module.lessons.map((lesson, index) => [lesson.id, { module, lesson, index }])));
+let completed = readProgress();
+let attempt;
+
+function readProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(progressKey));
+    return new Set(Array.isArray(saved) ? saved.filter((id) => lessonById.has(id)) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function recordCompletion(id) {
+  recordStudyDay();
+  completed = new Set([...readProgress(), ...completed, id]);
+  try {
+    localStorage.setItem(progressKey, JSON.stringify([...completed]));
+  } catch {
+    // Keep progress for the current visit if storage is restricted.
+  }
+}
+
+function isUnlocked(module, index) {
+  const { lessons } = module;
+  return index === 0 || completed.has(lessons[index - 1].id) || completed.has(lessons[index].id);
+}
+
+function moduleLink(module) {
+  return '#module/' + module.id;
+}
+
+function lessonLink(lesson) {
+  return '#lesson/' + lesson.id;
+}
+
+function renderScreen(markup, { focus = true, module } = {}) {
+  main.innerHTML = markup;
+  const onDashboard = !module;
+  rail.hidden = !onDashboard;
+  siteHeader.hidden = onDashboard;
+  document.body.classList.toggle('on-dashboard', onDashboard);
+  headerContext.textContent = module?.title ?? 'TOPCIT review';
+  document.title = (attempt?.lesson.title ?? module?.title ?? 'Study dashboard') + ' · Bito';
+  if (focus) {
+    main.querySelector('h1').focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+}
+
+function renderHero(label, title, description) {
+  return `
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">${label}</p>
+        <h1 id="screen-heading" tabindex="-1">${title}</h1>
+        <p>${description}</p>
+      </div>
+      ${illustration('welcome')}
+    </div>`;
+}
+
+function progressLabel(module) {
+  const count = module.lessons.filter(({ id }) => completed.has(id)).length;
+  return count + ' of ' + module.lessons.length + ' complete';
+}
+
+function resumeTarget() {
+  const last = lessonById.get(lastLesson());
+  if (last && !completed.has(last.lesson.id)) return last;
+
+  const candidates = [...lessonById.values()].filter(({ module, lesson, index }) =>
+    !completed.has(lesson.id) && isUnlocked(module, index));
+  return candidates.find(({ module }) => module === last?.module) ?? candidates[0] ?? last ?? lessonById.values().next().value;
+}
+
+function renderDashboard(section, focus, scrollToSection) {
+  renderScreen(dashboardMarkup(resumeTarget(), completed), { focus: focus && section === 'home' });
+  for (const link of dashboardLinks) {
+    if (link.dataset.dashboardLink === section) {
+      link.setAttribute('aria-current', section === 'home' ? 'page' : 'location');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  }
+
+  if (section !== 'home' && scrollToSection) {
+    const heading = document.getElementById(section);
+    if (focus) heading.focus({ preventScroll: true });
+    heading.scrollIntoView();
+  }
+}
+
+function renderModule(module, focus) {
+  const { lessons } = module;
+  const cards = lessons.map((lesson, index) => {
+    const done = completed.has(lesson.id);
+    const available = isUnlocked(module, index);
+    const state = done ? 'completed' : available ? 'available' : 'locked';
+    const detail = done ? 'Completed · 1 of 1 correct'
+      : available ? lesson.topic + ' · 1 question'
+      : 'Unlocks after this lesson';
+    const content = `
+      ${cartridge(module, state)}
+      <span class="lesson-copy">
+        <strong>${lesson.title}</strong>
+        <span>${detail}</span>
+      </span>`;
+    return `<li>
+      ${available
+        ? `<a class="lesson-card" data-state="${state}" href="${lessonLink(lesson)}">${content}</a>`
+        : `<div class="lesson-card" data-state="locked">${content}</div>`}
+    </li>`;
+  }).join('');
+
+  renderScreen(`
+    <section class="path" aria-labelledby="screen-heading">
+      <a class="back-link" href="#knowledge-zone"><span aria-hidden="true">←</span> All modules</a>
+      ${renderHero(module.title, module.introTitle, module.intro)}
+      <section class="lesson-section" aria-labelledby="lessons-heading">
+        <div class="section-heading">
+          <h2 id="lessons-heading">${module.sectionTitle}</h2>
+          <p>${progressLabel(module)}</p>
+        </div>
+        <ul class="lesson-list">${cards}</ul>
+      </section>
+      <div class="screen-action">
+        <a class="button primary" href="${lessonLink(lessons[0])}">
+          ${completed.has(lessons[0].id) ? 'Practice again' : 'Start lesson'}
+        </a>
+      </div>
+    </section>`, { focus, module });
+}
+
+function lessonContext() {
+  const { module, lesson } = attempt;
+  return `<p class="eyebrow">${module.title} <span aria-hidden="true">/</span> ${lesson.title}</p>`;
+}
+
+function renderQuestion() {
+  const { module, lesson, hintOpen } = attempt;
+  const options = lesson.choices.map(({ label }, index) => `
+    <label class="answer">
+      <input type="radio" name="answer" value="${index}" required>
+      <span>${label}</span>
+    </label>`).join('');
+
+  renderScreen(`
+    <section class="lesson-screen" aria-labelledby="screen-heading">
+      <div class="lesson-position">
+        ${lessonContext()}
+        <p>Question 1 of 1</p>
+      </div>
+      <progress class="question-progress" value="1" max="1" aria-label="Question position">1 of 1</progress>
+      <div class="question-layout">
+        <div class="question-body">
+          <h1 id="screen-heading" tabindex="-1">${lesson.titleQuestion}</h1>
+          <p id="question-scenario">${lesson.scenario} Select one answer.</p>
+          ${lesson.join ? renderJoinExample(lesson.join) : ''}
+          <form id="answer-form" aria-describedby="question-scenario">
+            <fieldset>
+              <legend class="sr-only">Choose the input set</legend>
+              ${options}
+            </fieldset>
+          </form>
+        </div>
+        <aside class="hint" aria-label="Bito’s hint">
+          <button class="button hint-toggle" type="button" data-action="hint"
+            aria-expanded="${hintOpen}" aria-controls="hint-content">${hintOpen ? 'Hide' : 'Show'} Bito’s hint</button>
+          <div class="hint-content" id="hint-content"${hintOpen ? '' : ' hidden'}>
+            ${illustration('hint')}
+            <div><strong>Bito’s hint</strong><p>${lesson.hint}</p></div>
+          </div>
+        </aside>
+        <div class="screen-action">
+          <button class="button primary" type="submit" form="answer-form" id="check-answer" disabled>Check answer</button>
+        </div>
+      </div>
+    </section>`, { module });
+}
+
+function renderIncorrect(choice) {
+  renderScreen(`
+    <section class="lesson-screen feedback-screen" aria-labelledby="screen-heading">
+      ${lessonContext()}
+      <div class="feedback-layout">
+        <div class="feedback-main">
+          <p class="outcome-label">Incorrect answer</p>
+          <h1 id="screen-heading" tabindex="-1">${attempt.lesson.join ? 'Not quite. Try again.' : 'Not quite. Try another set.'}</h1>
+          <div class="worked-answer incorrect">
+            <h2>${attempt.lesson.join ? 'What did the query keep?' : 'What did your inputs miss?'}</h2>
+            <p>${choice.feedback}</p>
+          </div>
+        </div>
+        <aside class="encouragement">
+          ${illustration('hint')}
+          <p>${attempt.lesson.hint}</p>
+        </aside>
+        <div class="screen-action">
+          <button class="button primary" type="button" data-action="retry">Try again</button>
+        </div>
+      </div>
+    </section>`, { module: attempt.module });
+}
+
+function renderResult() {
+  const { module, lesson } = attempt;
+  const cases = lesson.cases?.map(({ input, accepted }) => `
+    <li class="case-tile" data-accepted="${accepted}">
+      <span>${accepted ? 'Accept' : 'Reject'}</span>
+      <strong>${input}</strong>
+    </li>`).join('');
+
+  renderScreen(`
+    <section class="lesson-screen result-screen" aria-labelledby="screen-heading">
+      ${lessonContext()}
+      <div class="result-layout">
+        <div class="result-heading">
+          <h1 id="screen-heading" tabindex="-1">Lesson complete</h1>
+          <p class="score">1 of 1 correct</p>
+        </div>
+        <div class="worked-answer">
+          <h2>${lesson.explanationTitle ?? 'Why these inputs work'}</h2>
+          <p>${lesson.explanation}</p>
+          ${lesson.join
+            ? renderJoinExample(lesson.join, { showResult: true })
+            : `<ul class="case-list" aria-label="Expected outcomes">${cases}</ul>`}
+        </div>
+        <div class="result-companion">
+          <div class="celebration-art">${illustration('celebrate')}</div>
+          <div class="completion-card">
+            ${cartridge(module, 'completed')}
+            <div><strong>${lesson.title}</strong><p>Completed</p></div>
+          </div>
+        </div>
+        <div class="screen-action">
+          <a class="button primary" href="${moduleLink(module)}">Back to lesson path</a>
+        </div>
+      </div>
+    </section>`, { module });
+}
+
+function renderRoute(focus = true, scrollToSection = focus) {
+  const [fragment, id] = window.location.hash.slice(1).split('/');
+  attempt = undefined;
+
+  if (fragment === 'lesson') {
+    const target = lessonById.get(id);
+    if (target) {
+      if (isUnlocked(target.module, target.index)) {
+        attempt = { module: target.module, lesson: target.lesson, hintOpen: false };
+        rememberLesson(target.lesson.id);
+        renderQuestion();
+        return;
+      }
+
+      history.replaceState(null, '', moduleLink(target.module));
+      renderModule(target.module, focus);
+      return;
+    }
+  }
+
+  if (fragment === 'module' && moduleById.has(id)) {
+    renderModule(moduleById.get(id), focus);
+    return;
+  }
+
+  if (id) history.replaceState(null, '', '#home');
+  const section = fragment === 'study-plan' ? 'study-plan'
+    : ['knowledge-zone', 'learn'].includes(fragment) ? 'knowledge-zone' : 'home';
+  renderDashboard(section, focus, scrollToSection);
+}
+
+main.addEventListener('change', ({ target }) => {
+  if (target.name === 'answer') main.querySelector('#check-answer').disabled = false;
+});
+
+main.addEventListener('submit', (event) => {
+  if (event.target.id !== 'answer-form' || !attempt) return;
+  event.preventDefault();
+  const answer = new FormData(event.target).get('answer');
+  if (answer === null) return;
+  const choice = attempt.lesson.choices[Number(answer)];
+  if (!choice) return;
+
+  if (choice.correct) {
+    recordCompletion(attempt.lesson.id);
+    renderResult();
+  } else {
+    renderIncorrect(choice);
+  }
+});
+
+main.addEventListener('click', ({ target }) => {
+  const button = target.closest('button[data-action]');
+  if (!button || !attempt) return;
+
+  if (button.dataset.action === 'hint') {
+    attempt.hintOpen = !attempt.hintOpen;
+    button.setAttribute('aria-expanded', String(attempt.hintOpen));
+    button.textContent = (attempt.hintOpen ? 'Hide' : 'Show') + ' Bito’s hint';
+    main.querySelector('#hint-content').hidden = !attempt.hintOpen;
+  } else if (button.dataset.action === 'retry') {
+    renderQuestion();
+  }
+});
+
+document.querySelector('.skip-link').addEventListener('click', (event) => {
+  event.preventDefault();
+  main.focus();
+});
+
+window.addEventListener('hashchange', () => renderRoute());
+window.addEventListener('storage', ({ key }) => {
+  if (key !== null && key !== progressKey && !Object.values(studyKeys).includes(key)) return;
+  if (key === null || key === progressKey) completed = readProgress();
+  if (!attempt) renderRoute(false);
+});
+
+document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
+connectStudyPlanner(() => renderRoute(false));
+renderRoute(false, true);

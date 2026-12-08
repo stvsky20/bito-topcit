@@ -1,0 +1,24 @@
+:root {
+  --bito-purple: #6d39db;
+  --bito-purple-edge: #5125a8;
+  --bito-ink: #251638;
+  --bito-muted: #625671;
+  --bito-white: #ffffff;
+  --bito-lavender: #f1e9ff;
+  --bito-paper: #fcf5ec;
+  --bito-border: #e5dbef;
+  --bito-control-border: #9180a2;
+  --bito-mint: #e8f6ea;
+  --bito-green: #266043;
+  --bito-green-edge: #1b4734;
+  --bito-amber: #fff1d7;
+  --bito-display: Nunito, "Nunito Sans", sans-serif;
+  --bito-body: "Nunito Sans", sans-serif;
+}
+
+@theme inline {
+  --color-bito-brand: var(--bito-purple);
+  --color-bito-ink: var(--bito-ink);
+  --font-bito-body: var(--bito-body);
+  --font-bito-display: var(--bito-display);
+}
