@@ -109,22 +109,23 @@ function renderStreak(now) {
 function renderKnowledge(completed) {
   const subjectsMarkup = subjects.map((subject) => {
     const count = subject.lessons.filter(({ id }) => completed.has(id)).length;
-    const available = subject.lessons.length > 0;
-    const state = available && count === subject.lessons.length ? 'completed' : 'available';
-    const content = `
-      ${cartridge(subject, state)}
-      <div class="module-copy">
-        <h3>${subject.title}</h3>
-        <p>${subject.description}</p>
-        <span class="module-progress">${available ? count + ' of ' + subject.lessons.length + ' complete' : 'Lessons coming soon'}</span>
-      </div>`;
-    return `<li>${available
-      ? `<a class="module-card" href="#module/${subject.id}">${content}</a>`
-      : `<div class="module-card planned-subject">${content}</div>`}</li>`;
+    const total = subject.lessons.length;
+    const state = count === total ? 'completed' : 'available';
+    return `<li>
+      <a class="module-card" href="#module/${subject.id}">
+        ${cartridge(subject, state)}
+        <div class="module-copy">
+          <p class="eyebrow module-number">Module ${subject.number}</p>
+          <h3>${subject.title}</h3>
+          <p>${subject.description}</p>
+          <span class="module-progress">${count} of ${total} ${total === 1 ? 'quiz' : 'quizzes'} complete</span>
+        </div>
+      </a>
+    </li>`;
   }).join('');
   return `<section class="knowledge-section" aria-labelledby="knowledge-zone">
     <h2 id="knowledge-zone" tabindex="-1">Knowledge zone</h2>
-    <ul class="module-list">${subjectsMarkup}</ul>
+    <ol class="module-list" role="list">${subjectsMarkup}</ol>
   </section>`;
 }
 

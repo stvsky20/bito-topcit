@@ -242,7 +242,12 @@
 .knowledge-section h2 { font-size: 1.45rem; }
 .knowledge-section .module-list { gap: 12px 17px; }
 .knowledge-section .module-card { min-height: 100px; }
-.knowledge-section .planned-subject .module-progress { color: var(--bito-muted); }
+.knowledge-section > h2:focus {
+  width: fit-content;
+  border-radius: 4px;
+  outline: 2px solid var(--bito-purple-edge);
+  outline-offset: 4px;
+}
 
 .planner {
   position: fixed;

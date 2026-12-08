@@ -213,10 +213,10 @@ function renderModule(module, focus) {
   renderScreen(`
     <section class="path" aria-labelledby="screen-heading">
       <a class="back-link" href="#knowledge-zone"><span aria-hidden="true">←</span> All modules</a>
-      ${renderHero(module.title, module.introTitle, module.intro)}
+      ${renderHero('Module ' + module.number, module.title, module.intro)}
       <section class="lesson-section" aria-labelledby="lessons-heading">
         <div class="section-heading">
-          <h2 id="lessons-heading">${module.sectionTitle}</h2>
+          <h2 id="lessons-heading">Quizzes</h2>
           <p>${progressLabel(module)}</p>
         </div>
         <ul class="lesson-list">${cards}</ul>

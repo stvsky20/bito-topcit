@@ -71,10 +71,17 @@ const archivedCardsBySubject = {
   ],
 };
 
+const previousDecksByModule = {
+  'technical-communication': ['it-business'],
+  'project-management': ['it-business'],
+  'integrated-field': ['data-management', 'systems-architecture'],
+};
+
 export const flashcardDecks = modules.map((module) => ({
   module,
   cards: module.lessons.flatMap((quiz) => quiz.questions),
   archivedCards: archivedCardsBySubject[module.id] ?? [],
+  previousDecks: previousDecksByModule[module.id] ?? [],
 }));
 export const flashcardKey = 'bito.topcit.flashcard-progress';
 const inMemoryRatings = Object.create(null);
@@ -88,16 +95,20 @@ function savedRatings() {
   }
 }
 
-function cardRatings(deck) {
+function deckRatings(deck) {
+  const saved = savedRatings();
   const id = deck.module.id;
-  const saved = { ...savedRatings()[id], ...inMemoryRatings[id] };
+  return Object.assign({}, ...deck.previousDecks.map((previous) => saved[previous]), saved[id], inMemoryRatings[id]);
+}
+
+function cardRatings(deck) {
+  const saved = deckRatings(deck);
   return new Map(deck.cards.flatMap(({ id: cardId }) =>
     ['known', 'again'].includes(saved[cardId]) ? [[cardId, saved[cardId]]] : []));
 }
 
 export function markedFlashcards(deck) {
-  const id = deck.module.id;
-  const ratings = { ...savedRatings()[id], ...inMemoryRatings[id] };
+  const ratings = deckRatings(deck);
   return [...deck.cards, ...deck.archivedCards].filter((card) => ratings[card.id] === 'again');
 }
 
@@ -125,6 +136,7 @@ export function flashcardsMarkup() {
         <a class="module-card flash-deck" href="#flashcards/${module.id}">
           ${cartridge(module, reviewed === cards.length ? 'completed' : 'available')}
           <div class="module-copy">
+            <p class="eyebrow module-number">Module ${module.number}</p>
             <h2>${module.title}</h2>
             <p>${cards.length} cards</p>
             <span class="module-progress">${reviewed} of ${cards.length} reviewed</span>
@@ -143,7 +155,7 @@ export function flashcardsMarkup() {
         <h1 id="screen-heading" tabindex="-1">Review flashcards</h1>
         <p>Recall each answer before you reveal it.</p>
       </div>
-      <ul class="module-list">${decks}</ul>
+      <ol class="module-list" role="list">${decks}</ol>
     </section>`;
 }
 

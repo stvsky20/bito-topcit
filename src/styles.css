@@ -558,6 +558,7 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
 }
 
 .module-copy p { color: var(--bito-muted); }
+.module-copy .module-number { color: var(--bito-purple-edge); font-size: .75rem; }
 
 .module-progress {
   margin-top: 3px;

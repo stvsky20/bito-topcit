@@ -1,7 +1,7 @@
 import { softwareQuizzes } from './practice/software.js';
-import { dataQuizzes } from './practice/data.js';
-import { systemsQuizzes } from './practice/systems.js';
-import { businessQuizzes } from './practice/business.js';
+import { dataQuizzes, hotelQuizzes } from './practice/data.js';
+import { reliabilityQuizzes, systemsQuizzes } from './practice/systems.js';
+import { businessQuizzes, communicationQuizzes, projectQuizzes } from './practice/business.js';
 
 const softwareLessons = [
   {
@@ -118,45 +118,68 @@ const dataLessons = [
 export const modules = [
   {
     id: 'software-development',
+    number: 1,
     title: 'Software Development',
     description: 'Code reading, data structures, UX, and UML.',
-    introTitle: 'Software development practice',
     intro: 'Read Java, trace data structures, and work through design and modeling scenarios.',
-    sectionTitle: 'Quizzes',
     cartridge: 'terminal',
     lessons: softwareQuizzes,
     legacyLessons: softwareLessons,
   },
   {
     id: 'data-management',
-    title: 'Data Management',
-    description: 'Database models, SQL, and reservation systems.',
-    introTitle: 'Data management practice',
-    intro: 'Study database models and use SQL and ERDs to solve realistic data problems.',
-    sectionTitle: 'Quizzes',
+    number: 2,
+    title: 'Database',
+    description: 'Database models, schemas, and SQL.',
+    intro: 'Study database models and use SQL and ERDs to reason about data.',
     cartridge: 'database',
     lessons: dataQuizzes,
     legacyLessons: dataLessons,
   },
   {
     id: 'systems-architecture',
-    title: 'Systems Architecture & Information Security',
-    description: 'Networks, access control, and system reliability.',
-    introTitle: 'Architecture and security practice',
-    intro: 'Review protocols, security models, backup strategies, and system design.',
-    sectionTitle: 'Quizzes',
+    number: 3,
+    title: 'Network & Security',
+    description: 'Networks, access control, and data protection.',
+    intro: 'Review network protocols, Java sockets, access control, and information security.',
     cartridge: 'architecture',
     lessons: systemsQuizzes,
   },
   {
     id: 'it-business',
+    number: 4,
     title: 'IT Business',
-    description: 'IT services, technical communication, and project management.',
-    introTitle: 'IT business practice',
-    intro: 'Practice service management, communication, and project decisions.',
-    sectionTitle: 'Quizzes',
+    description: 'IT service management and distributed data platforms.',
+    intro: 'Review IT service management and big data platforms.',
     cartridge: 'business',
     lessons: businessQuizzes,
+  },
+  {
+    id: 'technical-communication',
+    number: 5,
+    title: 'Technical Communication',
+    description: 'Technical writing, charts, and audience needs.',
+    intro: 'Choose the right way to present technical information to different audiences.',
+    cartridge: 'business',
+    lessons: communicationQuizzes,
+  },
+  {
+    id: 'project-management',
+    number: 6,
+    title: 'Project Management',
+    description: 'Critical paths, earned value, and quality costs.',
+    intro: 'Practice scheduling, cost analysis, and scope planning.',
+    cartridge: 'business',
+    lessons: projectQuizzes,
+  },
+  {
+    id: 'integrated-field',
+    number: 7,
+    title: 'Integrated Field',
+    description: 'Backup, reservation systems, and system reliability.',
+    intro: 'Apply database and architecture skills to the reviewer’s case studies.',
+    cartridge: 'architecture',
+    lessons: [...reliabilityQuizzes, ...hotelQuizzes],
   },
 ];
 

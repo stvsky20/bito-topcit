@@ -109,6 +109,9 @@ export const systemsQuizzes = [
       ], 0, 'Non-repudiation provides evidence that a party performed an action, such as signing a message. Strong key and identity management helps make that evidence trustworthy.'),
     ],
   },
+];
+
+export const reliabilityQuizzes = [
   {
     id: 'backup-and-system-reliability',
     title: 'Backup & system reliability',

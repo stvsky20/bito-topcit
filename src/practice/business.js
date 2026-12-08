@@ -22,6 +22,9 @@ export const businessQuizzes = [
       ], 2, 'Apache Hadoop distributes storage with HDFS and supports processing across a cluster. It was designed to scale out to large datasets using multiple machines.'),
     ],
   },
+];
+
+export const communicationQuizzes = [
   {
     id: 'technical-communication',
     title: 'Technical communication',
@@ -74,6 +77,9 @@ export const businessQuizzes = [
       ], 3, 'Tell the CEO who is affected, the business risk, and the expected recovery or next update. Give SRE affected services, metrics and logs, working hypotheses, and mitigation or rollback details.'),
     ],
   },
+];
+
+export const projectQuizzes = [
   {
     id: 'project-management',
     title: 'Project management',

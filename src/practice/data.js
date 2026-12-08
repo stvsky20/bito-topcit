@@ -91,6 +91,9 @@ export const dataQuizzes = [
       }),
     ],
   },
+];
+
+export const hotelQuizzes = [
   {
     id: 'hotel-reservation-case',
     title: 'Hotel reservation case',
