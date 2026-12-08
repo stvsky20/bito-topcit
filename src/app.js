@@ -1,11 +1,13 @@
 import './styles.css';
 import './dashboard.css';
 import './flashcards.css';
+import './practice/practice.css';
 import { cartridge, illustration } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { lastLesson, recordStudyDay, rememberLesson, studyKeys } from './study-plan.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
+import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
 import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating } from './flashcards.js';
 import { flashcardSessionPrefix, loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
 
@@ -17,7 +19,7 @@ const dashboardLinks = rail.querySelectorAll('[data-dashboard-link]');
 const progressKey = 'bito.topcit.completed-lessons';
 const moduleById = new Map(modules.map((module) => [module.id, module]));
 const lessonById = new Map(modules.flatMap((module) =>
-  module.lessons.map((lesson, index) => [lesson.id, { module, lesson, index }])));
+  [...module.lessons, ...(module.legacyLessons ?? [])].map((lesson) => [lesson.id, { module, lesson }])));
 let completed = readProgress();
 let attempt;
 let review;
@@ -41,9 +43,10 @@ function recordCompletion(id) {
   }
 }
 
-function isUnlocked(module, index) {
-  const { lessons } = module;
-  return index === 0 || completed.has(lessons[index - 1].id) || completed.has(lessons[index].id);
+function isUnlocked(module, lesson) {
+  if (lesson.questions) return true;
+  const index = module.legacyLessons.indexOf(lesson);
+  return index === 0 || completed.has(module.legacyLessons[index - 1].id) || completed.has(lesson.id);
 }
 
 function moduleLink(module) {
@@ -87,11 +90,14 @@ function progressLabel(module) {
 
 function resumeTarget() {
   const last = lessonById.get(lastLesson());
-  if (last && !completed.has(last.lesson.id)) return last;
+  if (last?.lesson.questions && !completed.has(last.lesson.id)) return last;
 
-  const candidates = [...lessonById.values()].filter(({ module, lesson, index }) =>
-    !completed.has(lesson.id) && isUnlocked(module, index));
-  return candidates.find(({ module }) => module === last?.module) ?? candidates[0] ?? last ?? lessonById.values().next().value;
+  const quizzes = [...lessonById.values()].filter(({ lesson }) => lesson.questions);
+  const unfinished = quizzes.filter(({ lesson }) => !completed.has(lesson.id));
+  return unfinished.find(({ module }) => module === last?.module)
+    ?? unfinished[0]
+    ?? quizzes.find(({ module }) => module === last?.module)
+    ?? quizzes[0];
 }
 
 function selectDashboardLink(section) {
@@ -121,18 +127,15 @@ function renderDecks(focus) {
 
 function openReview(deck, mode, focus = true, notice) {
   const draft = loadReviewDraft(deck, mode);
-  let cards = deck.cards;
-  if (mode === 'marked') {
-    cards = draft ? deck.cards.filter((card) => draft.cards.includes(card)) : markedFlashcards(deck);
-  }
+  const cards = mode === 'marked' ? markedFlashcards(deck) : deck.cards;
 
-  if (cards.length === 0) {
+  if (cards.length === 0 && !draft) {
     history.replaceState(null, '', '#flashcards/' + deck.module.id);
     openReview(deck, 'all', focus, notice);
     return;
   }
 
-  review = { deck, mode, cards, draft, setup: true, notice };
+  review = { deck, mode, cards: cards.length ? cards : draft.cards, draft, setup: true, notice };
   renderReview(focus);
 }
 
@@ -193,24 +196,18 @@ function handleReview(action) {
 
 function renderModule(module, focus) {
   const { lessons } = module;
-  const cards = lessons.map((lesson, index) => {
+  const cards = lessons.map((lesson) => {
     const done = completed.has(lesson.id);
-    const available = isUnlocked(module, index);
-    const state = done ? 'completed' : available ? 'available' : 'locked';
-    const detail = done ? 'Completed · 1 of 1 correct'
-      : available ? lesson.topic + ' · 1 question'
-      : 'Unlocks after this lesson';
+    const state = done ? 'completed' : 'available';
+    const count = lesson.questions.length;
+    const detail = (done ? 'Completed' : lesson.topic) + ' · ' + count + (count === 1 ? ' question' : ' questions');
     const content = `
       ${cartridge(module, state)}
       <span class="lesson-copy">
         <strong>${lesson.title}</strong>
         <span>${detail}</span>
       </span>`;
-    return `<li>
-      ${available
-        ? `<a class="lesson-card" data-state="${state}" href="${lessonLink(lesson)}">${content}</a>`
-        : `<div class="lesson-card" data-state="locked">${content}</div>`}
-    </li>`;
+    return `<li><a class="lesson-card" data-state="${state}" href="${lessonLink(lesson)}">${content}</a></li>`;
   }).join('');
 
   renderScreen(`
@@ -225,9 +222,6 @@ function renderModule(module, focus) {
         <ul class="lesson-list">${cards}</ul>
       </section>
       <div class="screen-action mode-actions">
-        <a class="button primary" href="${lessonLink(lessons[0])}">
-          ${completed.has(lessons[0].id) ? 'Practice again' : 'Take quiz'}
-        </a>
         <a class="button secondary" href="#flashcards/${module.id}">Review flashcards</a>
       </div>
     </section>`, { focus, module });
@@ -342,6 +336,22 @@ function renderResult() {
     </section>`, { module });
 }
 
+function startQuiz(focus = true) {
+  attempt.questionIndex = 0;
+  attempt.answers = [];
+  renderScreen(quizQuestionMarkup(attempt), { focus, module: attempt.module });
+}
+
+function advanceQuiz() {
+  if (attempt.questionIndex === attempt.lesson.questions.length - 1) {
+    recordCompletion(attempt.lesson.id);
+    renderScreen(quizResultMarkup(attempt), { module: attempt.module });
+    return;
+  }
+  attempt.questionIndex += 1;
+  renderScreen(quizQuestionMarkup(attempt), { module: attempt.module });
+}
+
 function renderRoute(focus = true, scrollToSection = focus) {
   const [fragment, id, mode] = window.location.hash.slice(1).split('/');
   attempt = undefined;
@@ -361,10 +371,11 @@ function renderRoute(focus = true, scrollToSection = focus) {
   if (fragment === 'lesson') {
     const target = lessonById.get(id);
     if (target) {
-      if (isUnlocked(target.module, target.index)) {
+      if (isUnlocked(target.module, target.lesson)) {
         attempt = { module: target.module, lesson: target.lesson, hintOpen: false };
         rememberLesson(target.lesson.id);
-        renderQuestion();
+        if (target.lesson.questions) startQuiz(focus);
+        else renderQuestion();
         return;
       }
 
@@ -394,7 +405,16 @@ main.addEventListener('submit', (event) => {
   event.preventDefault();
   const answer = new FormData(event.target).get('answer');
   if (answer === null) return;
-  const choice = attempt.lesson.choices[Number(answer)];
+  const selected = Number(answer);
+  if (attempt.lesson.questions) {
+    const item = attempt.lesson.questions[attempt.questionIndex];
+    if (!item.choices[selected] || attempt.answers.length !== attempt.questionIndex) return;
+    attempt.answers.push(selected);
+    renderScreen(quizFeedbackMarkup(attempt), { module: attempt.module });
+    return;
+  }
+
+  const choice = attempt.lesson.choices[selected];
   if (!choice) return;
 
   if (choice.correct) {
@@ -414,7 +434,11 @@ main.addEventListener('click', ({ target }) => {
   const button = target.closest('button[data-action]');
   if (!button || !attempt) return;
 
-  if (button.dataset.action === 'hint') {
+  if (button.dataset.action === 'quiz-next') {
+    advanceQuiz();
+  } else if (button.dataset.action === 'quiz-restart') {
+    startQuiz();
+  } else if (button.dataset.action === 'hint') {
     attempt.hintOpen = !attempt.hintOpen;
     button.setAttribute('aria-expanded', String(attempt.hintOpen));
     button.textContent = (attempt.hintOpen ? 'Hide' : 'Show') + ' Bito’s hint';

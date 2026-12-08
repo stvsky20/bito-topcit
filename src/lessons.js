@@ -1,3 +1,8 @@
+import { softwareQuizzes } from './practice/software.js';
+import { dataQuizzes } from './practice/data.js';
+import { systemsQuizzes } from './practice/systems.js';
+import { businessQuizzes } from './practice/business.js';
+
 const softwareLessons = [
   {
     id: 'edge-cases',
@@ -114,39 +119,45 @@ export const modules = [
   {
     id: 'software-development',
     title: 'Software Development',
-    description: 'Write targeted tests for software changes.',
-    introTitle: 'Practice software testing',
-    intro: 'Use practical test cases to catch bugs early.',
-    sectionTitle: 'Testing basics',
+    description: 'Code reading, data structures, UX, and UML.',
+    introTitle: 'Software development practice',
+    intro: 'Read Java, trace data structures, and work through design and modeling scenarios.',
+    sectionTitle: 'Quizzes',
     cartridge: 'terminal',
-    lessons: softwareLessons,
+    lessons: softwareQuizzes,
+    legacyLessons: softwareLessons,
   },
   {
     id: 'data-management',
     title: 'Data Management',
-    description: 'Connect tables and reason about query results.',
-    introTitle: 'Practice SQL joins',
-    intro: 'Use campus bookings to see which rows a query keeps.',
-    sectionTitle: 'SQL basics',
+    description: 'Database models, SQL, and reservation systems.',
+    introTitle: 'Data management practice',
+    intro: 'Study database models and use SQL and ERDs to solve realistic data problems.',
+    sectionTitle: 'Quizzes',
     cartridge: 'database',
-    lessons: dataLessons,
+    lessons: dataQuizzes,
+    legacyLessons: dataLessons,
   },
-];
-
-export const subjects = [
-  ...modules,
   {
     id: 'systems-architecture',
     title: 'Systems Architecture & Information Security',
-    description: 'Systems, networks, and information security.',
+    description: 'Networks, access control, and system reliability.',
+    introTitle: 'Architecture and security practice',
+    intro: 'Review protocols, security models, backup strategies, and system design.',
+    sectionTitle: 'Quizzes',
     cartridge: 'architecture',
-    lessons: [],
+    lessons: systemsQuizzes,
   },
   {
     id: 'it-business',
     title: 'IT Business',
-    description: 'Project work, communication, and ethics.',
+    description: 'IT services, technical communication, and project management.',
+    introTitle: 'IT business practice',
+    intro: 'Practice service management, communication, and project decisions.',
+    sectionTitle: 'Quizzes',
     cartridge: 'business',
-    lessons: [],
+    lessons: businessQuizzes,
   },
 ];
+
+export const subjects = modules;

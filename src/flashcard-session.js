@@ -19,7 +19,7 @@ export function loadReviewDraft(deck, mode) {
   if (!draft || !Array.isArray(draft.order) || !Number.isInteger(draft.index)
     || draft.index < 0 || draft.index >= draft.order.length) return null;
 
-  const byId = new Map(deck.cards.map((card) => [card.id, card]));
+  const byId = new Map([...deck.cards, ...deck.archivedCards].map((card) => [card.id, card]));
   const cards = draft.order.map((id) => byId.get(id));
   if (cards.some((card) => !card) || new Set(cards).size !== cards.length) return null;
 

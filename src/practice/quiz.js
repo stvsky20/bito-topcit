@@ -1,0 +1,105 @@
+import { cartridge, illustration } from '../artwork.js';
+import { escapeHtml } from '../join-example.js';
+import { promptMaterial, solutionMaterial } from './material.js';
+
+const networkArt = new URL('../assets/bito-network.webp', import.meta.url).href;
+
+function quizPosition({ module, lesson, questionIndex }) {
+  const position = questionIndex + 1;
+  const total = lesson.questions.length;
+  return `
+    <div class="lesson-position">
+      <p class="eyebrow">${module.title} <span aria-hidden="true">/</span> ${lesson.title}</p>
+      <p>Question ${position} of ${total}</p>
+    </div>
+    <progress class="question-progress" value="${position}" max="${total}" aria-label="Question position">${position} of ${total}</progress>`;
+}
+
+export function quizQuestionMarkup(attempt) {
+  const item = attempt.lesson.questions[attempt.questionIndex];
+  const options = item.choices.map((label, index) => `
+    <label class="answer">
+      <input type="radio" name="answer" value="${index}" required>
+      <span class="quiz-option-text">${escapeHtml(label)}</span>
+    </label>`).join('');
+  return `
+    <section class="lesson-screen quiz-question" aria-labelledby="screen-heading">
+      <a class="back-link" href="#module/${attempt.module.id}"><span aria-hidden="true">←</span> All quizzes</a>
+      ${quizPosition(attempt)}
+      <div class="question-layout">
+        <div class="question-body">
+          <h1 id="screen-heading" tabindex="-1">${escapeHtml(item.prompt)}</h1>
+          ${item.scenario ? `<p class="quiz-scenario">${escapeHtml(item.scenario)}</p>` : ''}
+          ${promptMaterial(item)}
+          <form id="answer-form">
+            <fieldset>
+              <legend class="quiz-instructions">Select one answer.</legend>
+              ${options}
+            </fieldset>
+          </form>
+        </div>
+        ${item.illustration === 'network' ? `<div class="hint"><img class="quiz-art" alt="" src="${networkArt}" width="540" height="360"></div>` : ''}
+        <div class="screen-action">
+          <button class="button primary" type="submit" form="answer-form" id="check-answer" disabled>Check answer</button>
+        </div>
+      </div>
+    </section>`;
+}
+
+export function quizFeedbackMarkup(attempt) {
+  const { lesson, questionIndex, answers } = attempt;
+  const item = lesson.questions[questionIndex];
+  const selected = answers[questionIndex];
+  const correct = selected === item.correct;
+  const finalQuestion = questionIndex === lesson.questions.length - 1;
+  return `
+    <section class="lesson-screen quiz-feedback" aria-labelledby="screen-heading">
+      ${quizPosition(attempt)}
+      <div class="feedback-layout">
+        <div class="feedback-main" data-outcome="${correct ? 'correct' : 'incorrect'}">
+          <p class="outcome-label">${correct ? 'Correct answer' : 'Incorrect answer'}</p>
+          <h1 id="screen-heading" tabindex="-1">${correct ? 'You got it!' : 'Here’s the correct answer'}</h1>
+          ${correct ? '' : `<p class="quiz-scenario">Your answer was ${escapeHtml(item.choices[selected])}</p>`}
+          <div class="worked-answer feedback-panel" data-outcome="${correct ? 'correct' : 'incorrect'}">
+            <h2>${escapeHtml(item.choices[item.correct])}</h2>
+            <p>${escapeHtml(item.answer)}</p>
+            ${solutionMaterial(item)}
+          </div>
+        </div>
+        <div class="screen-action">
+          <button class="button primary" type="button" data-action="quiz-next">${finalQuestion ? 'See results' : 'Next question'}</button>
+        </div>
+      </div>
+    </section>`;
+}
+
+export function quizResultMarkup({ module, lesson, answers }) {
+  const correct = lesson.questions.filter((item, index) => answers[index] === item.correct).length;
+  const incorrect = lesson.questions.length - correct;
+  return `
+    <section class="lesson-screen result-screen quiz-result" aria-labelledby="screen-heading">
+      <p class="eyebrow">${module.title} <span aria-hidden="true">/</span> ${lesson.title}</p>
+      <div class="result-layout">
+        <div class="result-heading">
+          <h1 id="screen-heading" tabindex="-1">Quiz complete</h1>
+          <p>${correct} of ${lesson.questions.length} correct</p>
+        </div>
+        <dl class="flash-results">
+          <div class="feedback-panel" data-outcome="correct"><dt>Correct</dt><dd>${correct}</dd></div>
+          <div class="feedback-panel" data-outcome="incorrect"><dt>Incorrect</dt><dd>${incorrect}</dd></div>
+        </dl>
+        <div class="result-companion">
+          <div class="celebration-art">${illustration('celebrate')}</div>
+          <div class="completion-card">
+            ${cartridge(module, 'completed')}
+            <div><strong>${lesson.title}</strong><p>Completed</p></div>
+          </div>
+        </div>
+        <div class="screen-action mode-actions">
+          <a class="button primary" href="#module/${module.id}">Back to quizzes</a>
+          <a class="button secondary" href="#flashcards/${module.id}">Review flashcards</a>
+          <button class="button secondary" type="button" data-action="quiz-restart">Try again</button>
+        </div>
+      </div>
+    </section>`;
+}

@@ -1,8 +1,10 @@
 import { cartridge, illustration } from './artwork.js';
 import { modules } from './lessons.js';
+import { escapeHtml } from './join-example.js';
+import { promptMaterial, solutionMaterial } from './practice/material.js';
 import { loadReviewDraft } from './flashcard-session.js';
 
-const cardsBySubject = {
+const archivedCardsBySubject = {
   'software-development': [
     {
       id: 'boundary-values',
@@ -69,9 +71,11 @@ const cardsBySubject = {
   ],
 };
 
-export const flashcardDecks = modules
-  .filter(({ id }) => Object.hasOwn(cardsBySubject, id))
-  .map((module) => ({ module, cards: cardsBySubject[module.id] }));
+export const flashcardDecks = modules.map((module) => ({
+  module,
+  cards: module.lessons.flatMap((quiz) => quiz.questions),
+  archivedCards: archivedCardsBySubject[module.id] ?? [],
+}));
 export const flashcardKey = 'bito.topcit.flashcard-progress';
 const inMemoryRatings = Object.create(null);
 
@@ -92,14 +96,14 @@ function cardRatings(deck) {
 }
 
 export function markedFlashcards(deck) {
-  const ratings = cardRatings(deck);
-  return deck.cards.filter(({ id }) => ratings.get(id) === 'again');
+  const id = deck.module.id;
+  const ratings = { ...savedRatings()[id], ...inMemoryRatings[id] };
+  return [...deck.cards, ...deck.archivedCards].filter((card) => ratings[card.id] === 'again');
 }
 
 export function storeFlashcardRating(deck, card, rating) {
   const id = deck.module.id;
-  const next = Object.fromEntries(cardRatings(deck));
-  next[card.id] = rating;
+  const next = { ...savedRatings()[id], ...inMemoryRatings[id], [card.id]: rating };
   try {
     localStorage.setItem(flashcardKey, JSON.stringify({ ...savedRatings(), [id]: next }));
     delete inMemoryRatings[id];
@@ -113,7 +117,7 @@ export function flashcardsMarkup() {
     const { module, cards } = deck;
     const ratings = cardRatings(deck);
     const reviewed = ratings.size;
-    const marked = [...ratings.values()].filter((rating) => rating === 'again').length;
+    const marked = markedFlashcards(deck).length;
     const unfinished = loadReviewDraft(deck, 'all');
     const markedDraft = loadReviewDraft(deck, 'marked');
     return `
@@ -191,10 +195,13 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled }) {
       <article class="flashcard" aria-labelledby="flash-prompt">
         <p class="flashcard-topic">${card.topic}</p>
         <div class="flashcard-face">
-          <h2 id="flash-prompt">${card.prompt}</h2>
+          <h2 id="flash-prompt">${escapeHtml(card.flashPrompt ?? card.prompt)}</h2>
+          ${card.scenario ? `<p class="quiz-scenario">${escapeHtml(card.scenario)}</p>` : ''}
+          ${promptMaterial(card)}
           ${revealed ? `<section class="flashcard-answer feedback-panel" data-outcome="correct" aria-labelledby="flash-answer">
             <h3 id="flash-answer" tabindex="-1">Correct answer</h3>
-            <p>${card.answer}</p>
+            <p>${escapeHtml(card.answer)}</p>
+            ${solutionMaterial(card)}
           </section>` : ''}
         </div>
       </article>

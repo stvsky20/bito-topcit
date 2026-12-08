@@ -1,9 +1,10 @@
-const escapeHtml = (value) => String(value)
+export const escapeHtml = (value) => String(value)
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
-  .replaceAll('>', '&gt;');
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;');
 
-function renderTable(table, showMatches) {
+export function renderTable(table, showMatches) {
   const columns = table.columns.map((column) => `
     <th scope="col"${column === 'student_id' ? ' class="join-key"' : ''}><code>${escapeHtml(column)}</code></th>`).join('');
   const rows = table.rows.map((row, index) => {
