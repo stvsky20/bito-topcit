@@ -1,3 +1,4 @@
+import { activityProgress, progressRing } from './activity-progress.js';
 import { cartridge, illustration } from './artwork.js';
 import { modules } from './lessons.js';
 import { escapeHtml } from './join-example.js';
@@ -178,9 +179,9 @@ export function reviewChoiceMarkup({ deck, mode, cards, draft, notice }) {
         ${illustration('welcome')}
       </div>
       ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
-      ${draft ? `<div class="flash-resume-progress">
-        <p>Card <strong>${draft.index + 1} of ${draft.cards.length}</strong>${draft.shuffled ? ' · Shuffled' : ''}</p>
-        <progress class="meter" aria-label="Cards reviewed in saved pass" value="${draft.index}" max="${draft.cards.length}"></progress>
+      ${draft ? `<div class="flash-resume-progress activity-summary">
+        ${progressRing(draft.index, draft.cards.length)}
+        <p>${draft.index} of ${draft.cards.length} reviewed · Next card ${draft.index + 1}${draft.shuffled ? ' · Shuffled' : ''}</p>
       </div>` : ''}
       <div class="mode-actions flashcard-actions resume-actions">
         ${draft ? '<button type="button" class="button primary" data-review="continue">Continue review</button>' : ''}
@@ -200,10 +201,10 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled }) {
         <p class="eyebrow">${mode === 'marked' ? 'Marked flashcards' : 'Flashcards'}${shuffled ? ' · Shuffled' : ''}</p>
         <h1 id="screen-heading" tabindex="-1">${module.title}</h1>
       </div>
-      <div class="flashcard-meter">
-        <progress class="meter" aria-label="Cards reviewed this pass" value="${index}" max="${cards.length}"></progress>
-        <p>Card ${index + 1} of ${cards.length}</p>
-      </div>
+      ${activityProgress({
+        label: 'Flashcard review progress', value: index, total: cards.length, status: `${index} / ${cards.length} reviewed`,
+        context: `Card ${index + 1} of ${cards.length}`, sticky: true,
+      })}
       <article class="flashcard" aria-labelledby="flash-prompt">
         <p class="flashcard-topic">${card.topic}</p>
         <div class="flashcard-face">

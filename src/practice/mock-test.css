@@ -63,11 +63,6 @@
   align-items: center;
   justify-content: space-between;
 }
-.mock-test-bar > p, .mock-progress > p { color: var(--bito-muted); font-size: .875rem; }
-.mock-progress { display: grid; gap: 4px; }
-.mock-progress .question-progress { margin: 0; }
-.mock-progress .question-progress::-webkit-progress-value { background: var(--bito-exam); }
-.mock-progress .question-progress::-moz-progress-bar { background: var(--bito-exam); }
 .mock-page > .question-body { grid-area: auto; min-width: 0; }
 .mock-question .answer, .mock-answer-review .worked-answer { overflow-wrap: anywhere; }
 .mock-test-bar .back-link { margin: 0; }

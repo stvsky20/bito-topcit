@@ -1,18 +1,19 @@
+import { activityProgress } from '../activity-progress.js';
 import { cartridge, illustration } from '../artwork.js';
 import { escapeHtml } from '../join-example.js';
 import { promptMaterial, solutionMaterial } from './material.js';
 
 const networkArt = new URL('../assets/bito-network.webp', import.meta.url).href;
 
-function quizPosition({ module, lesson, questionIndex }) {
-  const position = questionIndex + 1;
+function quizPosition({ module, lesson, questionIndex, answers }) {
+  const value = answers.length;
   const total = lesson.questions.length;
   return `
-    <div class="lesson-position">
-      <p class="eyebrow">${module.title} <span aria-hidden="true">/</span> ${lesson.title}</p>
-      <p>Question ${position} of ${total}</p>
-    </div>
-    <progress class="question-progress" value="${position}" max="${total}" aria-label="Question position">${position} of ${total}</progress>`;
+    <p class="eyebrow">${module.title} <span aria-hidden="true">/</span> ${lesson.title}</p>
+    ${activityProgress({
+      label: 'Quiz progress', value, total, status: `${value} / ${total} answered`,
+      context: `Question ${questionIndex + 1} of ${total}`, sticky: true,
+    })}`;
 }
 
 export function questionContent(item) {

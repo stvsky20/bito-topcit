@@ -1,3 +1,4 @@
+import { updateActivityProgress } from '../activity-progress.js';
 import { shuffleCards } from '../flashcard-session.js';
 import { modules } from '../lessons.js';
 import { completeScheduledMockTest, isMockTest, readStudyPlan, recordStudyDay } from '../study-plan.js';
@@ -110,8 +111,7 @@ export function connectMockTest(main, show) {
     answers[attempt.index] = answer;
     if (!persist({ ...attempt, answers })) return;
     const count = answers.filter((entry) => entry !== null).length;
-    main.querySelector('#mock-progress').value = count;
-    main.querySelector('#mock-answered').textContent = count + ' of ' + total + ' answered';
+    updateActivityProgress(main.querySelector('.activity-progress'), count, `${count} / ${total} answered`);
   });
 
   main.addEventListener('submit', (event) => {

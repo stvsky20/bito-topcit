@@ -1,3 +1,4 @@
+import { activityProgress } from '../activity-progress.js';
 import { cartridge } from '../artwork.js';
 import { escapeHtml } from '../join-example.js';
 import { renderFigure } from '../practice/figures.js';
@@ -96,6 +97,7 @@ export function reviewerMarkup(module, finished) {
 
   return `<article class="reviewer-page" data-reviewer="${module.id}" aria-labelledby="screen-heading">
     <a class="back-link" href="#module/${module.id}"><span aria-hidden="true">←</span> Module overview</a>
+    ${activityProgress({ label: 'Reviewer reading progress', value: 0, total: 100, status: '0% read', context: 'Reading progress', sticky: true })}
     <header class="reviewer-hero">
       <div>
         <p class="eyebrow">Module ${module.number} reviewer</p>

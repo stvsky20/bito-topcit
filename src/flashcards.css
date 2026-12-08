@@ -28,21 +28,6 @@
 
 .flash-review > .back-link { margin-bottom: -7px; }
 
-.flashcard-meter {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.flashcard-meter .meter { flex: 1; }
-
-.flashcard-meter p {
-  color: var(--bito-muted);
-  font-size: .875rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
 .flashcard {
   padding: 0 3px 6px;
   border-radius: 20px;
@@ -185,8 +170,6 @@
 }
 
 .flash-resume-progress {
-  display: grid;
-  gap: 7px;
   padding: 12px 15px;
   border: 2px solid var(--bito-border);
   border-radius: 13px;

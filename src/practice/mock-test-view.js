@@ -1,3 +1,4 @@
+import { activityProgress, progressRing } from '../activity-progress.js';
 import { mockTestIcon } from '../artwork.js';
 import { escapeHtml } from '../join-example.js';
 import { dateFor } from '../study-plan.js';
@@ -24,6 +25,7 @@ function button(action, label, variant = 'secondary') {
 
 export function setupView({ total, moduleCount, attempt, scheduled, notice }) {
   const active = attempt && !attempt.submitted;
+  const answered = active ? attempt.answers.filter((answer) => answer !== null).length : 0;
   const started = active ? button('continue', 'Continue mock test', 'primary') + button('restart', 'Start a new test')
     : button('start', 'Start mock test', 'primary') + (attempt ? button('results', 'View last result') : '');
   const when = scheduled ? `<p class="mock-booking">Scheduled for ${dateLabel.format(dateFor(scheduled.date))}, ${timeLabel.format(new Date(scheduled.date + 'T' + scheduled.time))}</p>` : '';
@@ -35,7 +37,10 @@ export function setupView({ total, moduleCount, attempt, scheduled, notice }) {
         <p class="mock-facts">${total} questions · ${moduleCount} modules · Untimed</p>
         <p>Skip and revisit questions as you go. See your score and explanations after you submit.</p>
         ${when}
-        ${active ? `<p class="mock-booking">Saved attempt · ${attempt.answers.filter((answer) => answer !== null).length} of ${total} answered</p>` : ''}
+        ${active ? `<div class="activity-summary" data-tone="exam">
+          ${progressRing(answered, total)}
+          <p>Saved attempt · ${answered} of ${total} answered</p>
+        </div>` : ''}
         ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
         ${actions(started + '<button class="button secondary" type="button" id="mock-plan-button" data-open-planner="mock-test">Schedule a mock test</button>')}
       </div>
@@ -60,14 +65,10 @@ export function questionView(item, index, answers) {
       <a class="back-link" href="#home"><span aria-hidden="true">←</span> Save and exit</a>
       ${button('checklist', 'Review &amp; submit')}
     </div>
-    <div class="lesson-position">
-      <p class="eyebrow">Mock test</p>
-      <p>Question ${index + 1} of ${total}</p>
-    </div>
-    <div class="mock-progress">
-      <progress id="mock-progress" class="question-progress" aria-label="Answered questions" value="${count}" max="${total}"></progress>
-      <p id="mock-answered">${count} of ${total} answered</p>
-    </div>
+    ${activityProgress({
+      label: 'Mock test progress', value: count, total, status: `${count} / ${total} answered`,
+      context: `Question ${index + 1} of ${total}`, sticky: true, tone: 'exam',
+    })}
     <div class="question-body">
       ${questionContent(item)}
       <form id="mock-answer-form">
@@ -92,7 +93,11 @@ export function checklistView(answers) {
       data-answered="${answer !== null}" aria-label="Question ${index + 1}, ${answer === null ? 'unanswered' : 'answered'}">${index + 1}</button>
   </li>`).join('');
   return `<section class="mock-page" aria-labelledby="screen-heading">
-    ${testHeading('Review and submit', `<p>${answered} of ${total} answered. Select a question to revisit it.</p>`)}
+    ${testHeading('Review and submit', '<p>Select a question to revisit it.</p>')}
+    <div class="activity-summary" data-tone="exam">
+      ${progressRing(answered, total)}
+      <p>${answered} of ${total} answered</p>
+    </div>
     ${unanswered ? `<p class="review-notice">${unanswered === 1 ? '1 unanswered question counts' : unanswered + ' unanswered questions count'} as incorrect.</p>` : ''}
     <ul class="mock-question-grid" role="list" aria-label="Questions">${questions}</ul>
     ${actions(button('submit', 'Submit mock test', 'primary') + button('continue', 'Back to test'))}
@@ -129,8 +134,11 @@ export function answerReviewView({ item, module }, index, answers) {
   return `<section class="lesson-screen mock-page mock-answer-review" aria-labelledby="screen-heading">
     <div class="mock-test-bar">
       ${button('results', 'Back to results')}
-      <p>Question ${index + 1} of ${answers.length}</p>
     </div>
+    ${activityProgress({
+      label: 'Answer review position', value: index + 1, total: answers.length, status: `${index + 1} / ${answers.length}`,
+      context: 'Review answers', sticky: true, tone: 'exam',
+    })}
     <p class="eyebrow">${module.title} · ${label}</p>
     <div class="question-body">${questionContent(item)}</div>
     <div class="worked-answer feedback-panel" data-outcome="${correct ? 'correct' : 'incorrect'}">

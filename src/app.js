@@ -4,6 +4,8 @@ import './flashcards.css';
 import './practice/practice.css';
 import './practice/mock-test.css';
 import './reviewer/styles.css';
+import './activity-progress.css';
+import { activityProgress, connectActivityProgress } from './activity-progress.js';
 import { cartridge, illustration } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { connectStudyCalendar } from './study-calendar.js';
@@ -30,6 +32,7 @@ const lessonById = new Map(modules.flatMap((module) =>
 let completed = readProgress();
 let attempt;
 let review;
+let disconnectActivityProgress;
 
 function readProgress() {
   try {
@@ -65,6 +68,7 @@ function lessonLink(lesson) {
 }
 
 function renderScreen(markup, { focus = true, module, title } = {}) {
+  disconnectActivityProgress?.();
   main.innerHTML = markup;
   const onDashboard = !module;
   rail.hidden = !onDashboard;
@@ -76,6 +80,7 @@ function renderScreen(markup, { focus = true, module, title } = {}) {
     main.querySelector('h1').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
+  disconnectActivityProgress = connectActivityProgress(main, rail);
 }
 
 function renderHero(label, title, description) {
@@ -246,11 +251,8 @@ function renderQuestion() {
 
   renderScreen(`
     <section class="lesson-screen" aria-labelledby="screen-heading">
-      <div class="lesson-position">
-        ${lessonContext()}
-        <p>Question 1 of 1</p>
-      </div>
-      <progress class="question-progress" value="1" max="1" aria-label="Question position">1 of 1</progress>
+      ${lessonContext()}
+      ${activityProgress({ label: 'Quiz progress', value: 0, total: 1, status: '0 / 1 answered', context: 'Question 1 of 1', sticky: true })}
       <div class="question-layout">
         <div class="question-body">
           <h1 id="screen-heading" tabindex="-1">${lesson.titleQuestion}</h1>
@@ -282,6 +284,7 @@ function renderIncorrect(choice) {
   renderScreen(`
     <section class="lesson-screen feedback-screen" aria-labelledby="screen-heading">
       ${lessonContext()}
+      ${activityProgress({ label: 'Quiz progress', value: 1, total: 1, status: '1 / 1 answered', context: 'Question 1 of 1', sticky: true })}
       <div class="feedback-layout">
         <div class="feedback-main" data-outcome="incorrect">
           <p class="outcome-label">Incorrect answer</p>

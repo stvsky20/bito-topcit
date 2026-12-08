@@ -231,35 +231,6 @@ button:not(:disabled) { cursor: pointer; }
   color: var(--bito-muted);
 }
 
-.lesson-position {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px 16px;
-}
-
-.lesson-position > p:last-child {
-  flex-shrink: 0;
-  color: var(--bito-muted);
-  font-size: .875rem;
-  font-weight: 700;
-}
-
-.question-progress {
-  width: 100%;
-  height: 8px;
-  margin-top: -10px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 8px;
-  background: var(--bito-lavender);
-  appearance: none;
-}
-
-.question-progress::-webkit-progress-bar { background: var(--bito-lavender); }
-.question-progress::-webkit-progress-value { background: var(--bito-purple); }
-.question-progress::-moz-progress-bar { background: var(--bito-purple); }
-
 .question-layout,
 .feedback-layout,
 .result-layout {
@@ -488,8 +459,6 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
   .lesson-card .art, .completion-card .art { width: 58px; }
   .primary { width: 100%; }
   .path > .screen-action { width: 100%; margin-top: auto; }
-  .lesson-position > p:last-child { font-size: .75rem; }
-  .lesson-position .eyebrow { font-size: .75rem; }
   .question-body > p { font-size: 1rem; }
   .worked-answer { padding: 13px; }
   .case-tile > span { font-size: .65rem; }
