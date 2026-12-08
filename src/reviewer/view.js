@@ -10,7 +10,7 @@ function labMarkup(id) {
   const name = { java: 'Java', python: 'Python', sql: 'SQLite' }[lab.language];
   return `<section class="reviewer-check reviewer-lab" data-lab="${id}">
     <div class="reviewer-title">${reviewerArt('terminal')}<h3>${lab.title}</h3></div>
-    <p>${lab.task}</p>
+    <p>${reviewInline(lab.task)}</p>
     <label class="reviewer-editor-label" for="code-${id}">${name} editor</label>
     <textarea id="code-${id}" spellcheck="false" autocomplete="off" autocapitalize="off"
       maxlength="8000" rows="${Math.min(13, lab.code.split('\n').length + 1)}">${escapeHtml(lab.code)}</textarea>
@@ -53,7 +53,7 @@ function umlMarkup(id) {
 function questionMarkup(item, index) {
   return `<form class="reviewer-check" data-review-check="${index}">
     <fieldset>
-      <legend>${escapeHtml(item.prompt)}</legend>
+      <legend>${reviewInline(item.prompt)}</legend>
       ${item.choices.map((choice, option) => `<label class="answer">
         <input type="radio" name="review-${index}" value="${option}" required>
         <span>${escapeHtml(choice)}</span>
@@ -62,6 +62,20 @@ function questionMarkup(item, index) {
     <button type="submit" class="button secondary">Check answer</button>
     <p class="reviewer-feedback" data-review-status role="status" hidden></p>
   </form>`;
+}
+
+function reviewInline(text) {
+  return escapeHtml(text).replace(/`([^`]+)`|\*\*([^*]+)\*\*|\*([^*]+)\*/g, (_, code, strong, emphasis) => {
+    if (code) return `<code>${code}</code>`;
+    if (strong) return `<strong>${strong}</strong>`;
+    return `<em>${emphasis}</em>`;
+  });
+}
+
+function reviewBlock(block) {
+  if (typeof block === 'string') return `<p>${reviewInline(block)}</p>`;
+  const tag = block.list === 'steps' ? 'ol' : 'ul';
+  return `<${tag} class="reviewer-prose-list">${block.items.map((item) => `<li>${reviewInline(item)}</li>`).join('')}</${tag}>`;
 }
 
 export function reviewerMarkup(module, finished) {
@@ -73,7 +87,7 @@ export function reviewerMarkup(module, finished) {
     }).join('');
     return `<section class="reviewer-reading" aria-labelledby="review-part-${index}">
       <div class="reviewer-title">${reviewerArt(section.art)}<h2 id="review-part-${index}">${section.title}</h2></div>
-      ${section.paragraphs.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`).join('')}
+      <div class="reviewer-prose">${section.paragraphs.map(reviewBlock).join('')}</div>
       ${section.figure ? renderFigure(section.figure) : ''}
       ${section.diagram ? reviewerDiagram(section.diagram) : ''}
       ${checkpoints ? `<div class="reviewer-practice">${checkpoints}</div>` : ''}

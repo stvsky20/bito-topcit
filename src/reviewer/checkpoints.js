@@ -2,7 +2,7 @@ export const labs = {
   java: {
     language: 'java',
     title: 'Fix a Java loop',
-    task: 'Sum 1 through 4. Run the example, then change the loop condition so 5 is excluded. The expected output is 10.',
+    task: 'Sum 1 through 4. Run the example, then change the loop condition so 5 is excluded. The expected output is `10`.',
     note: 'Java learning runtime. Use one Main class and System.out.println for output.',
     code: `class Main {
   public static void main(String[] args) {
@@ -18,7 +18,7 @@ export const labs = {
   sql: {
     language: 'sql',
     title: 'Keep the student with no booking',
-    task: 'Change the join so all three students appear. Sam has no booking, so the booking result for Sam should be NULL.',
+    task: 'Change the join so all three students appear. Sam has no booking, so the booking result for Sam should be `NULL`.',
     note: 'SQLite. A fresh students and bookings dataset is loaded each run.',
     code: `SELECT s.name, b.room
 FROM students AS s
@@ -33,7 +33,7 @@ INSERT INTO bookings VALUES (1, 'Lab A'), (2, 'Lab B');`,
   python: {
     language: 'python',
     title: 'Convert the read timeout',
-    task: 'A socket API takes milliseconds. Use the program to convert 60 seconds and print 60000.',
+    task: 'A socket API takes milliseconds. Use the program to convert 60 seconds and print `60000`.',
     note: 'Python 3 basics. Run a small console program.',
     code: 'seconds = 60\n# Convert seconds to milliseconds before printing.\nprint(seconds)',
     expected: '60000',
@@ -41,7 +41,7 @@ INSERT INTO bookings VALUES (1, 'Lab A'), (2, 'Lab B');`,
   metrics: {
     language: 'python',
     title: 'Calculate the project indices',
-    task: 'Fill in the CPI and SPI formulas. For the sample values, print 0.64 and 0.80 on separate lines.',
+    task: 'Fill in the CPI and SPI formulas. For the sample values, print `0.64` and `0.80` on separate lines.',
     note: 'Python 3 basics. Change the sample values to test a different project.',
     code: 'ev, ac, pv = 80, 125, 100\ncpi = 0\nspi = 0\nprint("%.2f" % cpi)\nprint("%.2f" % spi)',
     expected: '0.64\n0.80',

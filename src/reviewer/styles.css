@@ -45,7 +45,33 @@
   margin-inline: auto;
 }
 .reviewer-reading, .reviewer-practice { display: grid; gap: 12px; min-width: 0; }
-.reviewer-reading > p { line-height: 1.58; max-width: 68ch; }
+.reviewer-page > .back-link {
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+.reviewer-prose {
+  display: grid;
+  gap: 10px;
+  max-width: 68ch;
+  line-height: 1.58;
+}
+.reviewer-prose strong { font-weight: 800; }
+.reviewer-prose code, .reviewer-check p code, .reviewer-check legend code {
+  display: inline-block;
+  max-width: 100%;
+  padding: .1em .25em;
+  border-radius: 4px;
+  background: var(--bito-lavender);
+  color: var(--bito-purple-edge);
+  font: .92em ui-monospace, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reviewer-prose-list { padding-inline-start: 1.4em; }
+ul.reviewer-prose-list { list-style: disc outside; }
+ol.reviewer-prose-list { list-style: decimal outside; }
+.reviewer-prose-list li + li { margin-top: 4px; }
+.reviewer-prose-list li::marker { color: var(--bito-purple-edge); font-weight: 800; }
 .reviewer-title { display: flex; gap: 10px; align-items: center; }
 .reviewer-title h3 { font: 900 1.125rem/1.2 var(--bito-display); }
 .reviewer-art { flex: none; }
