@@ -6,7 +6,7 @@ Bito is a responsive web prototype for students reviewing for TOPCIT. The dashbo
 - **Data Management** includes a SQL LEFT JOIN exercise with campus booking tables and a worked query result.
 - **Systems Architecture & Information Security** and **IT Business** appear in Knowledge zone and are available as scheduling subjects. Their lessons are planned.
 
-Questions offer an optional Bito hint, answer-specific feedback, and a retry path. Lessons, the last opened lesson, study days, and schedule edits are saved in the current browser. The dashboard uses a labeled starter plan until the first edit. Completing one or more lessons counts as one study day on the device’s local calendar.
+Quizzes offer an optional Bito hint, answer-specific feedback, and a retry path. Software Development and Data Management each have five flashcards. Reveal a card, mark it as known or for more practice, and review marked cards again at the end of the deck. Lesson completion, the last opened lesson, flashcard ratings, study days, and schedule edits are saved in the current browser. The dashboard uses a labeled starter plan until the first edit. Completing a quiz or reviewing a deck counts as a study day on the device’s local calendar.
 
 ## Run locally
 

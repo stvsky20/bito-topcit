@@ -26,7 +26,10 @@ function renderContinue({ module, lesson }, completed) {
           <progress class="meter" aria-label="${module.title} completion" max="${module.lessons.length}" value="${done}"></progress>
           <p>${done} of ${module.lessons.length} complete</p>
         </div>
-        <a class="button primary dash-cta" href="#lesson/${lesson.id}">${completed.has(lesson.id) ? 'Practice again' : 'Continue lesson'}</a>
+        <div class="mode-actions">
+          <a class="button primary dash-cta" href="#lesson/${lesson.id}">${completed.has(lesson.id) ? 'Practice again' : 'Take quiz'}</a>
+          <a class="button secondary" href="#flashcards/${module.id}">Review flashcards</a>
+        </div>
       </div>
       ${illustration('welcome')}
     </section>`;
@@ -88,12 +91,12 @@ function renderStreak(now) {
   const practiced = days.has(dayKey(now));
   const weekdayMarkers = Array.from({ length: 7 }, (_, index) => offsetDay(now, index - 6)).map((date) => {
     const done = days.has(dayKey(date));
-    return `<li data-done="${done}" aria-label="${fullDate.format(date)}, ${done ? 'studied' : 'no lesson completed'}">
+    return `<li data-done="${done}" aria-label="${fullDate.format(date)}, ${done ? 'studied' : 'no study completed'}">
       <span>${weekday.format(date).slice(0, 1)}</span>
       <span class="streak-dot" aria-hidden="true">${done ? '✓' : ''}</span>
     </li>`;
   }).join('');
-  const message = practiced ? 'You studied today.' : streak > 0 ? 'Study today to keep it going.' : 'Complete a lesson to start your streak.';
+  const message = practiced ? 'You studied today.' : streak > 0 ? 'Study today to keep it going.' : 'Finish a quiz or deck to start your streak.';
 
   return `<section class="dash-panel streak-card" aria-labelledby="streak-heading">
     <h2 id="streak-heading">Study streak</h2>

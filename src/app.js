@@ -1,10 +1,12 @@
 import './styles.css';
 import './dashboard.css';
+import './flashcards.css';
 import { cartridge, illustration } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { lastLesson, recordStudyDay, rememberLesson, studyKeys } from './study-plan.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
+import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewMarkup, reviewResultMarkup, storeFlashcardRating } from './flashcards.js';
 
 const main = document.querySelector('#main');
 const headerContext = document.querySelector('#header-context');
@@ -17,6 +19,7 @@ const lessonById = new Map(modules.flatMap((module) =>
   module.lessons.map((lesson, index) => [lesson.id, { module, lesson, index }])));
 let completed = readProgress();
 let attempt;
+let review;
 
 function readProgress() {
   try {
@@ -50,14 +53,14 @@ function lessonLink(lesson) {
   return '#lesson/' + lesson.id;
 }
 
-function renderScreen(markup, { focus = true, module } = {}) {
+function renderScreen(markup, { focus = true, module, title } = {}) {
   main.innerHTML = markup;
   const onDashboard = !module;
   rail.hidden = !onDashboard;
   siteHeader.hidden = onDashboard;
   document.body.classList.toggle('on-dashboard', onDashboard);
   headerContext.textContent = module?.title ?? 'TOPCIT review';
-  document.title = (attempt?.lesson.title ?? module?.title ?? 'Study dashboard') + ' · Bito';
+  document.title = (title ?? attempt?.lesson.title ?? module?.title ?? 'Study dashboard') + ' · Bito';
   if (focus) {
     main.querySelector('h1').focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -90,21 +93,66 @@ function resumeTarget() {
   return candidates.find(({ module }) => module === last?.module) ?? candidates[0] ?? last ?? lessonById.values().next().value;
 }
 
-function renderDashboard(section, focus, scrollToSection) {
-  renderScreen(dashboardMarkup(resumeTarget(), completed), { focus: focus && section === 'home' });
+function selectDashboardLink(section) {
   for (const link of dashboardLinks) {
     if (link.dataset.dashboardLink === section) {
-      link.setAttribute('aria-current', section === 'home' ? 'page' : 'location');
+      link.setAttribute('aria-current', ['home', 'flashcards'].includes(section) ? 'page' : 'location');
     } else {
       link.removeAttribute('aria-current');
     }
   }
+}
 
+function renderDashboard(section, focus, scrollToSection) {
+  renderScreen(dashboardMarkup(resumeTarget(), completed), { focus: focus && section === 'home' });
+  selectDashboardLink(section);
   if (section !== 'home' && scrollToSection) {
     const heading = document.getElementById(section);
     if (focus) heading.focus({ preventScroll: true });
     heading.scrollIntoView();
   }
+}
+
+function renderDecks(focus) {
+  renderScreen(flashcardsMarkup(), { focus, title: 'Flashcards' });
+  selectDashboardLink('flashcards');
+}
+
+function startReview(deck, cards = deck.cards, focus = true) {
+  review = { deck, cards, index: 0, revealed: false, again: [] };
+  renderReview(focus);
+}
+
+function renderReview(focus = true) {
+  const markup = review.index === review.cards.length ? reviewResultMarkup(review) : reviewMarkup(review);
+  renderScreen(markup, { focus, title: 'Flashcards · ' + review.deck.module.title });
+  selectDashboardLink('flashcards');
+}
+
+function handleReview(action) {
+  if (action === 'retry' || action === 'restart') {
+    if (review.index !== review.cards.length) return;
+    startReview(review.deck, action === 'retry' ? review.again : review.deck.cards);
+    return;
+  }
+
+  const card = review.cards[review.index];
+  if (!card) return;
+
+  if (action === 'reveal') {
+    review.revealed = true;
+    renderReview(false);
+    document.querySelector('#flash-answer').focus();
+    return;
+  }
+
+  if (!review.revealed || !['known', 'again'].includes(action)) return;
+  storeFlashcardRating(review.deck, card, action);
+  if (action === 'again') review.again.push(card);
+  review.index += 1;
+  review.revealed = false;
+  if (review.index === review.cards.length) recordStudyDay();
+  renderReview();
 }
 
 function renderModule(module, focus) {
@@ -140,10 +188,11 @@ function renderModule(module, focus) {
         </div>
         <ul class="lesson-list">${cards}</ul>
       </section>
-      <div class="screen-action">
+      <div class="screen-action mode-actions">
         <a class="button primary" href="${lessonLink(lessons[0])}">
-          ${completed.has(lessons[0].id) ? 'Practice again' : 'Start lesson'}
+          ${completed.has(lessons[0].id) ? 'Practice again' : 'Take quiz'}
         </a>
+        <a class="button secondary" href="#flashcards/${module.id}">Review flashcards</a>
       </div>
     </section>`, { focus, module });
 }
@@ -249,16 +298,31 @@ function renderResult() {
             <div><strong>${lesson.title}</strong><p>Completed</p></div>
           </div>
         </div>
-        <div class="screen-action">
+        <div class="screen-action mode-actions">
           <a class="button primary" href="${moduleLink(module)}">Back to lesson path</a>
+          <a class="button secondary" href="#flashcards/${module.id}">Review flashcards</a>
         </div>
       </div>
     </section>`, { module });
 }
 
 function renderRoute(focus = true, scrollToSection = focus) {
-  const [fragment, id] = window.location.hash.slice(1).split('/');
+  const [fragment, id, mode] = window.location.hash.slice(1).split('/');
   attempt = undefined;
+  review = undefined;
+
+  if (fragment === 'flashcards') {
+    const deck = flashcardDecks.find(({ module }) => module.id === id);
+    if (deck) {
+      const cards = mode === 'marked' ? markedFlashcards(deck) : deck.cards;
+      if (cards.length === 0) history.replaceState(null, '', '#flashcards/' + deck.module.id);
+      startReview(deck, cards.length ? cards : deck.cards, focus);
+    } else {
+      if (id) history.replaceState(null, '', '#flashcards');
+      renderDecks(focus);
+    }
+    return;
+  }
 
   if (fragment === 'lesson') {
     const target = lessonById.get(id);
@@ -308,6 +372,11 @@ main.addEventListener('submit', (event) => {
 });
 
 main.addEventListener('click', ({ target }) => {
+  const reviewButton = target.closest('[data-review]');
+  if (reviewButton && review) {
+    handleReview(reviewButton.dataset.review);
+    return;
+  }
   const button = target.closest('button[data-action]');
   if (!button || !attempt) return;
 
@@ -328,9 +397,9 @@ document.querySelector('.skip-link').addEventListener('click', (event) => {
 
 window.addEventListener('hashchange', () => renderRoute());
 window.addEventListener('storage', ({ key }) => {
-  if (key !== null && key !== progressKey && !Object.values(studyKeys).includes(key)) return;
+  if (key !== null && key !== progressKey && key !== flashcardKey && !Object.values(studyKeys).includes(key)) return;
   if (key === null || key === progressKey) completed = readProgress();
-  if (!attempt) renderRoute(false);
+  if (!attempt && !review) renderRoute(false);
 });
 
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
