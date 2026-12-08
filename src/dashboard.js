@@ -1,4 +1,4 @@
-import streakArt from './assets/streak.svg';
+import streakArt from './assets/streak.svg?raw';
 import { cartridge, illustration } from './artwork.js';
 import { subjects } from './lessons.js';
 import { dateFor, dayKey, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
@@ -54,22 +54,36 @@ function renderUpcoming(sessions) {
 }
 
 function renderStreak(now, days) {
+  const today = dayKey(now);
   const streak = streakLength(days, now);
-  const practiced = days.has(dayKey(now));
-  const weekdayMarkers = Array.from({ length: 7 }, (_, index) => offsetDay(now, index - 6)).map((date) => {
-    const done = days.has(dayKey(date));
-    return `<li data-done="${done}" aria-label="${fullDate.format(date)}, ${done ? 'studied' : 'no study completed'}">
-      <span>${weekday.format(date).slice(0, 1)}</span>
-      <span class="streak-dot" aria-hidden="true">${done ? '✓' : ''}</span>
+  const practiced = days.has(today);
+  const recentDays = Array.from({ length: 7 }, (_, index) => offsetDay(now, index - 6)).map((date) => {
+    const key = dayKey(date);
+    const done = days.has(key);
+    const current = key === today;
+    return `<li data-done="${done}">
+      <time datetime="${key}"${current ? ' aria-current="date"' : ''}>
+        <span class="sr-only">${fullDate.format(date)}, ${done ? 'studied' : 'no study completed'}</span>
+        <span class="streak-segment" aria-hidden="true"></span>
+        <span class="streak-day-label" aria-hidden="true">${current ? 'Today' : weekday.format(date)}</span>
+      </time>
     </li>`;
   }).join('');
-  const message = practiced ? 'You studied today.' : streak > 0 ? 'Study today to keep it going.' : 'Finish a quiz or deck to start your streak.';
+  const message = practiced ? 'You studied today.' : streak > 0 ? 'Study today to keep it going.' : 'Finish a quiz or flashcard review to start.';
 
-  return `<section class="dash-panel streak-card" aria-labelledby="streak-heading">
-    <h2 id="streak-heading">Study streak</h2>
-    <div class="streak-value"><img src="${streakArt}" alt="" width="35" height="44"><strong>${streak} ${streak === 1 ? 'day' : 'days'}</strong></div>
-    <p>${message}</p>
-    <ul class="streak-days" aria-label="Last seven days">${weekdayMarkers}</ul>
+  return `<section class="dash-panel streak-card" aria-labelledby="streak-heading" data-active="${streak > 0}">
+    <div class="streak-heading">
+      <div class="streak-copy">
+        <h2 id="streak-heading">Study streak</h2>
+        <p class="streak-value"><strong>${streak}</strong> <span>${streak === 1 ? 'day' : 'days'}</span></p>
+        <p class="streak-message">${message}</p>
+      </div>
+      <div class="streak-flame-tile" aria-hidden="true">${streakArt}</div>
+    </div>
+    <div class="streak-history">
+      <p id="streak-history-label">Last 7 days</p>
+      <ol class="streak-days" role="list" aria-labelledby="streak-history-label">${recentDays}</ol>
+    </div>
   </section>`;
 }
 
