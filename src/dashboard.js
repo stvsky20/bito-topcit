@@ -1,7 +1,7 @@
 import streakArt from './assets/streak.svg?raw';
 import { cartridge, illustration, mockTestIcon } from './artwork.js';
 import { subjects } from './lessons.js';
-import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
+import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, reviewedModules, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
 import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
 
 const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
@@ -17,18 +17,22 @@ function sessionTime({ date, time }) {
 
 function renderContinue({ module, lesson }, completed) {
   const done = module.lessons.filter(({ id }) => completed.has(id)).length;
+  const needsReview = !reviewedModules().has(module.id) && !completed.has(lesson.id);
+  const title = needsReview ? module.title + ' reviewer' : lesson.title;
+  const primary = needsReview ? 'Read reviewer' : completed.has(lesson.id) ? 'Practice again' : 'Take quiz';
+  const link = needsReview ? '#reviewer/' + module.id : '#lesson/' + lesson.id;
   return `
     <section class="dash-panel continue-card" aria-labelledby="continue-heading">
       <div class="continue-copy">
         <h2 id="continue-heading" class="eyebrow">Continue learning</h2>
         <p class="continue-subject">${module.title}</p>
-        <h3>${lesson.title}</h3>
+        <h3>${title}</h3>
         <div class="continue-progress">
           <progress class="meter" aria-label="${module.title} completion" max="${module.lessons.length}" value="${done}"></progress>
           <p>${done} of ${module.lessons.length} complete</p>
         </div>
         <div class="mode-actions">
-          <a class="button primary dash-cta" href="#lesson/${lesson.id}">${completed.has(lesson.id) ? 'Practice again' : 'Take quiz'}</a>
+          <a class="button primary dash-cta" href="${link}">${primary}</a>
           <a class="button secondary" href="#flashcards/${module.id}">Review flashcards</a>
         </div>
       </div>

@@ -1,6 +1,6 @@
 {
   "name": "bito",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,6 +16,14 @@
   },
   "dependencies": {
     "@fontsource/nunito": "^5.3.1",
-    "@fontsource/nunito-sans": "^5.3.1"
+    "@fontsource/nunito-sans": "^5.3.1",
+    "java-slang": "1.0.14",
+    "skulpt": "1.2.0",
+    "sql.js": "1.17.0"
+  },
+  "overrides": {
+    "lodash": "4.18.1",
+    "lodash-es": "4.18.1",
+    "java-parser": "2.0.5"
   }
 }

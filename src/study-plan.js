@@ -4,6 +4,7 @@ export const studyKeys = {
   plan: 'bito.topcit.study-plan',
   days: 'bito.topcit.study-days',
   resume: 'bito.topcit.resume-lesson',
+  reviews: 'bito.topcit.completed-reviewers',
 };
 const subjectIds = new Set(subjects.map(({ id }) => id));
 export const mockTestKind = 'mock-test';
@@ -89,6 +90,18 @@ export function completeScheduledMockTest(id) {
   const { sessions } = readStudyPlan();
   const remaining = sessions.filter((session) => !isMockTest(session) || session.id !== id);
   if (remaining.length !== sessions.length) saveStudyPlan(remaining);
+}
+
+export function reviewedModules() {
+  const saved = read(studyKeys.reviews);
+  return new Set(Array.isArray(saved) ? saved.filter((id) => subjectIds.has(id)) : []);
+}
+
+export function completeReviewer(id) {
+  if (!subjectIds.has(id)) return;
+  const reviewed = reviewedModules();
+  reviewed.add(id);
+  write(studyKeys.reviews, [...reviewed]);
 }
 
 export function rememberLesson(id) {

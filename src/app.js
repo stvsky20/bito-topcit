@@ -3,14 +3,17 @@ import './dashboard.css';
 import './flashcards.css';
 import './practice/practice.css';
 import './practice/mock-test.css';
+import './reviewer/styles.css';
 import { cartridge, illustration } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { connectStudyCalendar } from './study-calendar.js';
-import { lastLesson, recordStudyDay, rememberLesson, studyKeys } from './study-plan.js';
+import { completeReviewer, lastLesson, recordStudyDay, rememberLesson, reviewedModules, studyKeys } from './study-plan.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
 import { connectMockTest, mockTestKey } from './practice/mock-test.js';
+import { connectReviewer } from './reviewer/interactions.js';
+import { reviewerMarkup } from './reviewer/view.js';
 import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating } from './flashcards.js';
 import { flashcardSessionPrefix, loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
 
@@ -199,9 +202,10 @@ function handleReview(action) {
 
 function renderModule(module, focus) {
   const { lessons } = module;
+  const finished = reviewedModules().has(module.id);
   const cards = lessons.map((lesson) => {
     const done = completed.has(lesson.id);
-    const state = done ? 'completed' : 'available';
+    const state = done ? 'completed' : finished ? 'available' : 'locked';
     const count = lesson.questions.length;
     const detail = (done ? 'Completed' : lesson.topic) + ' · ' + count + (count === 1 ? ' question' : ' questions');
     const content = `
@@ -210,17 +214,23 @@ function renderModule(module, focus) {
         <strong>${lesson.title}</strong>
         <span>${detail}</span>
       </span>`;
-    return `<li><a class="lesson-card" data-state="${state}" href="${lessonLink(lesson)}">${content}</a></li>`;
+    return state === 'locked' ? `<li><div class="lesson-card" data-state="locked">${content}</div></li>`
+      : `<li><a class="lesson-card" data-state="${state}" href="${lessonLink(lesson)}">${content}</a></li>`;
   }).join('');
 
   renderScreen(`
     <section class="path" aria-labelledby="screen-heading">
       <a class="back-link" href="#knowledge-zone"><span aria-hidden="true">←</span> All modules</a>
       ${renderHero('Module ' + module.number, module.title, module.intro)}
+      <section class="module-reviewer" aria-labelledby="reviewer-heading">
+        ${cartridge(module, finished ? 'completed' : 'available')}
+        <div><h2 id="reviewer-heading">Module reviewer</h2><p>${finished ? 'Review complete' : '5–10 minutes with checkpoints'}</p></div>
+        <a class="button ${finished ? 'secondary' : 'primary'}" href="#reviewer/${module.id}">${finished ? 'Read again' : 'Open reviewer'}</a>
+      </section>
       <section class="lesson-section" aria-labelledby="lessons-heading">
         <div class="section-heading">
           <h2 id="lessons-heading">Quizzes</h2>
-          <p>${progressLabel(module)}</p>
+          <p>${finished ? progressLabel(module) : 'Finish the reviewer to unlock the quizzes.'}</p>
         </div>
         <ul class="lesson-list">${cards}</ul>
       </section>
@@ -357,8 +367,15 @@ function advanceQuiz() {
 
 function renderRoute(focus = true, scrollToSection = focus) {
   const [fragment, id, mode] = window.location.hash.slice(1).split('/');
+  stopReviewerLab();
   attempt = undefined;
   review = undefined;
+
+  if (fragment === 'reviewer' && moduleById.has(id)) {
+    const module = moduleById.get(id);
+    renderScreen(reviewerMarkup(module, reviewedModules().has(id)), { focus, module, title: module.title + ' reviewer' });
+    return;
+  }
 
   if (fragment === 'mock-test') {
     mockTest.open(id, focus);
@@ -379,6 +396,11 @@ function renderRoute(focus = true, scrollToSection = focus) {
   if (fragment === 'lesson') {
     const target = lessonById.get(id);
     if (target) {
+      if (target.lesson.questions && !completed.has(id) && !reviewedModules().has(target.module.id)) {
+        history.replaceState(null, '', '#reviewer/' + target.module.id);
+        renderRoute(focus);
+        return;
+      }
       if (isUnlocked(target.module, target.lesson)) {
         attempt = { module: target.module, lesson: target.lesson, hintOpen: false };
         rememberLesson(target.lesson.id);
@@ -466,7 +488,8 @@ window.addEventListener('storage', ({ key }) => {
   if (key !== null && key !== progressKey && key !== flashcardKey && key !== mockTestKey
     && !key.startsWith(flashcardSessionPrefix) && !Object.values(studyKeys).includes(key)) return;
   if (key === null || key === progressKey) completed = readProgress();
-  if (window.location.hash.split('/')[0] === '#mock-test' && mockTest.isWorking()) return;
+  const section = window.location.hash.split('/')[0];
+  if (section === '#reviewer' || (section === '#mock-test' && mockTest.isWorking())) return;
   if (!attempt && (!review || review.setup)) renderRoute(false);
 });
 
@@ -476,5 +499,10 @@ connectStudyCalendar();
 const mockTest = connectMockTest(main, (markup, { focus, setup }) => {
   renderScreen(markup, { focus, title: 'Mock test', module: setup ? undefined : { title: 'TOPCIT mock test' } });
   selectDashboardLink('mock-test');
+});
+const stopReviewerLab = connectReviewer(main, (id) => {
+  if (!moduleById.has(id)) return;
+  completeReviewer(id);
+  window.location.hash = '#module/' + id;
 });
 renderRoute(false, true);
