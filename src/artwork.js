@@ -3,6 +3,9 @@ import terminalArt from './assets/cartridge-states.png';
 import databaseArt from './assets/data-cartridge.webp';
 import architectureArt from './assets/architecture-cartridge.webp';
 import businessArt from './assets/business-cartridge.webp';
+import communicationArt from './assets/communication-cartridge.webp';
+import projectArt from './assets/project-cartridge.webp';
+import integratedFieldArt from './assets/integrated-field-cartridge.webp';
 
 const artwork = {
   welcome: { source: robotArt, sheetWidth: 1752, bounds: [32, 113, 556, 597] },
@@ -13,7 +16,14 @@ const artwork = {
   locked: { source: terminalArt, sheetWidth: 1774, bounds: [1195, 157, 539, 494] },
 };
 
-const cartridges = { database: databaseArt, architecture: architectureArt, business: businessArt };
+const cartridges = {
+  database: databaseArt,
+  architecture: architectureArt,
+  business: businessArt,
+  communication: communicationArt,
+  project: projectArt,
+  integrated: integratedFieldArt,
+};
 
 export function illustration(name) {
   const { source, sheetWidth, bounds: [x, y, w, h] } = artwork[name];

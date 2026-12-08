@@ -160,7 +160,7 @@ export const modules = [
     title: 'Technical Communication',
     description: 'Technical writing, charts, and audience needs.',
     intro: 'Choose the right way to present technical information to different audiences.',
-    cartridge: 'business',
+    cartridge: 'communication',
     lessons: communicationQuizzes,
   },
   {
@@ -169,7 +169,7 @@ export const modules = [
     title: 'Project Management',
     description: 'Critical paths, earned value, and quality costs.',
     intro: 'Practice scheduling, cost analysis, and scope planning.',
-    cartridge: 'business',
+    cartridge: 'project',
     lessons: projectQuizzes,
   },
   {
@@ -178,7 +178,7 @@ export const modules = [
     title: 'Integrated Field',
     description: 'Backup, reservation systems, and system reliability.',
     intro: 'Apply database and architecture skills to the reviewer’s case studies.',
-    cartridge: 'architecture',
+    cartridge: 'integrated',
     lessons: [...reliabilityQuizzes, ...hotelQuizzes],
   },
 ];
