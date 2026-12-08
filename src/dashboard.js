@@ -2,6 +2,7 @@ import streakArt from './assets/streak.svg';
 import { cartridge, illustration } from './artwork.js';
 import { subjects } from './lessons.js';
 import { dateFor, dayKey, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
+import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
 
 const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
@@ -35,39 +36,6 @@ function renderContinue({ module, lesson }, completed) {
     </section>`;
 }
 
-function renderWeek(now, sessions, starter) {
-  const dates = Array.from({ length: 7 }, (_, index) => offsetDay(now, index));
-  const nextWeek = sessions.filter(({ date }) => date <= dayKey(dates.at(-1)));
-  const days = dates.map((date, index) => {
-    const key = dayKey(date);
-    const count = nextWeek.filter((session) => session.date === key).length;
-    const description = fullDate.format(date) + (index === 0 ? ', today' : '') + ', '
-      + count + (count === 1 ? ' session' : ' sessions');
-    return `<li class="week-day" data-planned="${count > 0}" data-today="${index === 0}">
-      <time datetime="${key}" aria-label="${description}">
-        <span>${weekday.format(date)}</span><strong>${date.getDate()}</strong>
-      </time>
-      <span class="day-dot" aria-hidden="true"></span>
-    </li>`;
-  }).join('');
-  const count = nextWeek.length;
-
-  return `
-    <section class="dash-panel plan-card" aria-labelledby="study-plan">
-      <div class="dash-panel-heading">
-        <div>
-          <h2 id="study-plan" tabindex="-1">Study schedule</h2>
-          <p>${shortDate.format(dates[0])} – ${shortDate.format(dates.at(-1))}</p>
-        </div>
-        <button id="open-planner" class="button secondary" type="button" data-open-planner>${starter ? 'Edit starter plan' : 'Plan a session'}</button>
-      </div>
-      <ul class="week-days" aria-label="Upcoming seven days">${days}</ul>
-      <p class="plan-count"><span class="day-dot" aria-hidden="true"></span>
-        ${count === 1 ? '1 session' : count + ' sessions'} ${starter ? 'in your starter plan' : 'in the next 7 days'}
-      </p>
-    </section>`;
-}
-
 function renderUpcoming(sessions) {
   const items = sessions.slice(0, 3).map((session) => {
     const date = dateFor(session.date);
@@ -85,8 +53,7 @@ function renderUpcoming(sessions) {
   </section>`;
 }
 
-function renderStreak(now) {
-  const days = studyDays();
+function renderStreak(now, days) {
   const streak = streakLength(days, now);
   const practiced = days.has(dayKey(now));
   const weekdayMarkers = Array.from({ length: 7 }, (_, index) => offsetDay(now, index - 6)).map((date) => {
@@ -132,6 +99,7 @@ function renderKnowledge(completed) {
 export function dashboardMarkup(next, completed, now = new Date()) {
   const { sessions, starter } = readStudyPlan(now);
   const future = upcoming(sessions, now);
+  const studied = studyDays();
   return `<div class="dashboard">
     <div class="dashboard-heading">
       <h1 id="screen-heading" tabindex="-1">Study dashboard</h1>
@@ -139,8 +107,8 @@ export function dashboardMarkup(next, completed, now = new Date()) {
     </div>
     <div class="dashboard-grid">
       ${renderContinue(next, completed)}
-      ${renderStreak(now)}
-      ${renderWeek(now, future, starter)}
+      ${renderStreak(now, studied)}
+      ${studyScheduleMarkup(now, future, starter, studied)}
       ${renderUpcoming(future)}
     </div>
     ${renderKnowledge(completed)}
@@ -175,7 +143,7 @@ export function connectStudyPlanner(refresh) {
     form.reset();
     time.setCustomValidity('');
     date.min = dayKey();
-    date.value = dayKey(offsetDay(new Date(), 1));
+    date.value = dayKey(suggestedStudyDate());
     time.value = '19:00';
     status.textContent = '';
     renderSessions();
@@ -201,6 +169,7 @@ export function connectStudyPlanner(refresh) {
       return;
     }
     saveStudyPlan([...plan, session]);
+    showStudyMonth(dateFor(session.date));
     renderSessions();
     refresh();
     status.textContent = 'Study session added.';

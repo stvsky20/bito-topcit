@@ -4,6 +4,7 @@ import './flashcards.css';
 import './practice/practice.css';
 import { cartridge, illustration } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
+import { connectStudyCalendar } from './study-calendar.js';
 import { lastLesson, recordStudyDay, rememberLesson, studyKeys } from './study-plan.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
@@ -463,4 +464,5 @@ window.addEventListener('storage', ({ key }) => {
 
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
 connectStudyPlanner(() => renderRoute(false));
+connectStudyCalendar();
 renderRoute(false, true);

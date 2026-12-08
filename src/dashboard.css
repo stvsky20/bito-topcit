@@ -177,45 +177,188 @@
 
 .secondary:hover { border-color: var(--bito-purple); }
 
-.week-days {
+.study-calendar {
+  --calendar-track: color-mix(in srgb, var(--bito-lavender) 65%, var(--bito-white));
+  --calendar-studied: #ffb445;
+  --calendar-studied-edge: #df8d1b;
+  --calendar-day-height: 43px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+  border: 2px solid var(--bito-border);
+  border-radius: 15px;
+  background: var(--bito-white);
+}
+
+.calendar-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.calendar-toolbar h3 {
+  color: var(--bito-purple-edge);
+  font: 900 clamp(1.1rem, 2.2vw, 1.43rem)/1.14 var(--bito-display);
+  text-align: center;
+}
+
+.calendar-nav.button {
+  display: grid;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0;
+}
+
+.calendar-nav svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.calendar-weekdays, .calendar-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
 }
 
-.week-day {
+.calendar-weekdays {
+  color: var(--bito-muted);
+  font-size: .75rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.calendar-weeks { display: grid; gap: 5px; }
+
+.calendar-week {
+  min-height: var(--calendar-day-height);
+  border-radius: 999px;
+  background: var(--calendar-track);
+}
+
+.calendar-week[data-current="true"] {
+  background: var(--bito-lavender);
+  box-shadow: inset 0 0 0 1px var(--bito-border);
+}
+
+.calendar-day { position: relative; }
+.calendar-day[data-studied="true"]::before {
+  position: absolute;
+  inset: 1px 0;
+  background: var(--calendar-studied);
+  box-shadow: inset 0 -3px var(--calendar-studied-edge);
+  content: "";
+}
+.calendar-day[data-studied="true"][data-start="true"]::before {
+  margin-inline-start: 1px;
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+.calendar-day[data-studied="true"][data-end="true"]::before {
+  margin-inline-end: 1px;
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+
+.calendar-date {
+  position: relative;
   display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 5px;
-  padding: 6px 0;
-  border: 1px solid transparent;
-  border-radius: 12px;
+  min-height: var(--calendar-day-height);
+  place-items: center;
+  color: var(--bito-purple-edge);
+  font: 900 1rem/1 var(--bito-display);
+  font-variant-numeric: tabular-nums;
 }
 
-.week-day time { display: grid; justify-items: center; gap: 4px; }
+.calendar-number {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border-radius: 999px;
+}
 
-.week-day time > span {
+.calendar-date[aria-current="date"] .calendar-number {
+  outline: 2px solid currentColor;
+  outline-offset: -1px;
+}
+
+.calendar-day[data-planned="true"][data-studied="false"] .calendar-number {
+  background: var(--bito-purple);
+  box-shadow: inset 0 -3px var(--bito-purple-edge);
+  color: var(--bito-white);
+}
+
+.calendar-day[data-planned="true"][data-studied="false"] [aria-current="date"] .calendar-number {
+  outline: 2px solid var(--bito-purple-edge);
+  outline-offset: 2px;
+}
+
+.calendar-day[data-studied="true"] .calendar-date { color: var(--bito-ink); }
+.calendar-day[data-studied="true"] .calendar-number { transform: translateY(-4px); }
+.calendar-day[data-studied="true"] [aria-current="date"] .calendar-number {
+  width: 24px;
+  height: 23px;
+  transform: translateY(-6px);
+}
+
+.calendar-check {
+  position: absolute;
+  bottom: 5px;
+  font: 800 .62rem/1 var(--bito-body);
+}
+
+.calendar-pin,
+.calendar-key-planned {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--bito-purple-edge);
+  transform: rotate(45deg);
+}
+
+.calendar-pin { position: absolute; bottom: 3px; }
+
+.calendar-day[data-studied="true"] .calendar-pin {
+  inset: 6px max(3px, calc(50% - 19px)) auto auto;
+  box-shadow: 0 0 0 1px var(--bito-white);
+}
+
+.calendar-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 17px;
+  margin-top: 2px;
   color: var(--bito-muted);
   font-size: .75rem;
   font-weight: 800;
 }
 
-.week-day time > strong {
+.calendar-key li { display: inline-flex; align-items: center; gap: 6px; }
+
+.calendar-key-studied {
   display: grid;
-  width: 27px;
-  height: 27px;
+  width: 22px;
+  height: 15px;
   place-items: center;
-  border-radius: 50%;
-  font-size: .9rem;
+  border-radius: 999px;
+  background: var(--calendar-studied);
+  box-shadow: inset 0 -2px var(--calendar-studied-edge);
+  color: var(--bito-ink);
+  font-size: .69rem;
 }
 
-.week-day[data-today="true"] { border-color: var(--bito-border); }
-.week-day[data-planned="true"] time > strong { background: var(--bito-lavender); color: var(--bito-purple-edge); }
-.day-dot { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--bito-purple); }
-.week-day[data-planned="false"] .day-dot { visibility: hidden; }
+.calendar-key-planned {
+  margin-inline: 4px;
+}
 
-.plan-count { display: flex; align-items: center; gap: 7px; color: var(--bito-muted); font-size: .82rem; }
+.upcoming-card { align-self: start; }
 
 .upcoming-list { display: grid; gap: 7px; }
 .upcoming-item { display: flex; align-items: center; gap: 10px; }
@@ -242,7 +385,8 @@
 .knowledge-section h2 { font-size: 1.45rem; }
 .knowledge-section .module-list { gap: 12px 17px; }
 .knowledge-section .module-card { min-height: 100px; }
-.knowledge-section > h2:focus {
+.knowledge-section > h2:focus,
+#study-plan:focus {
   width: fit-content;
   border-radius: 4px;
   outline: 2px solid var(--bito-purple-edge);
@@ -343,8 +487,11 @@
   .dashboard-grid { gap: 12px; }
   .dash-panel { padding: 13px; }
   .continue-card { grid-template-columns: minmax(0, 1fr) minmax(0, 100px); }
-  .week-days { gap: 2px; }
-  .week-day time > span { font-size: .69rem; }
+  .study-calendar { --calendar-day-height: 37px; padding: 8px 7px; }
+  .calendar-weekdays { font-size: .69rem; }
+  .calendar-date { font-size: .875rem; }
+  .calendar-number { width: 25px; height: 25px; }
+  .calendar-check { bottom: 3px; }
   .planner-inner { padding: 13px; }
 }
 
