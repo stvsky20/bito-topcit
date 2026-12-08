@@ -95,7 +95,7 @@
   background: var(--bito-white);
 }
 
-html:has(.activity-progress[data-sticky]) { scroll-padding-top: 76px; }
+html:has(.activity-progress[data-sticky], .reviewer-dock) { scroll-padding-top: 76px; }
 
 @media (max-width: 760px) {
   .flash-review .activity-progress[data-sticky] { top: var(--activity-offset, 0px); }

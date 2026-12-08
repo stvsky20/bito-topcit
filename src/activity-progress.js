@@ -34,8 +34,10 @@ export function connectActivityProgress(main, rail) {
   if (reviewer) {
     const finish = reviewer.querySelector('[data-finish-review]');
     const progress = reviewer.querySelector('.activity-progress');
+    const backToTop = reviewer.querySelector('[data-reviewer-top]');
     measure = () => {
       const scroll = window.scrollY;
+      backToTop.hidden = scroll < 180;
       const remaining = finish.getBoundingClientRect().bottom - document.documentElement.clientHeight;
       const distance = scroll + remaining;
       const percent = remaining <= 1 ? 100 : Math.floor(100 * Math.max(0, scroll) / distance);

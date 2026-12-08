@@ -15,7 +15,7 @@ import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
 import { connectMockTest, mockTestKey } from './practice/mock-test.js';
-import { connectReviewer } from './reviewer/interactions.js';
+import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
 import { reviewerMarkup } from './reviewer/view.js';
 import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating } from './flashcards.js';
 import { flashcardSessionPrefix, loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
@@ -370,6 +370,7 @@ function renderRoute(focus = true, scrollToSection = focus) {
     const finished = reviewedModules().has(id);
     if (!finished) rememberReviewer(id);
     renderScreen(reviewerMarkup(module, finished), { focus, module, title: module.title + ' reviewer' });
+    if (mode) jumpToReviewerSection(main, mode);
     return;
   }
 

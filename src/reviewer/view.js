@@ -81,13 +81,22 @@ function reviewBlock(block) {
 
 export function reviewerMarkup(module, finished) {
   const review = reviewers[module.id];
+  const outline = review.sections.map(({ art, title }, index) => {
+    const id = 'section-' + (index + 1);
+    return `<li><a href="#reviewer/${module.id}/${id}" data-reviewer-section="${id}">
+      ${reviewerArt(art)}
+      <span>${escapeHtml(title)}</span>
+      <svg class="reviewer-chevron" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </a></li>`;
+  }).join('');
   const sections = review.sections.map((section, index) => {
+    const id = 'section-' + (index + 1);
     const checkpoints = review.checkpoints.map((item, step) => {
       if (item.after !== index) return '';
       return item.lab ? labMarkup(item.lab) : item.uml ? umlMarkup(item.uml) : questionMarkup(item, step);
     }).join('');
-    return `<section class="reviewer-reading" aria-labelledby="review-part-${index}">
-      <div class="reviewer-title">${reviewerArt(section.art)}<h2 id="review-part-${index}">${section.title}</h2></div>
+    return `<section class="reviewer-reading" aria-labelledby="${id}">
+      <div class="reviewer-title">${reviewerArt(section.art)}<h2 id="${id}" tabindex="-1">${escapeHtml(section.title)}</h2></div>
       <div class="reviewer-prose">${section.paragraphs.map(reviewBlock).join('')}</div>
       ${section.figure ? renderFigure(section.figure) : ''}
       ${section.diagram ? reviewerDiagram(section.diagram) : ''}
@@ -97,7 +106,13 @@ export function reviewerMarkup(module, finished) {
 
   return `<article class="reviewer-page" data-reviewer="${module.id}" aria-labelledby="screen-heading">
     <a class="back-link" href="#module/${module.id}"><span aria-hidden="true">←</span> Module overview</a>
-    ${activityProgress({ label: 'Reviewer reading progress', value: 0, total: 100, status: '0% read', context: 'Reading progress', sticky: true })}
+    <div class="reviewer-dock">
+      ${activityProgress({ label: 'Reviewer reading progress', value: 0, total: 100, status: '0% read', context: 'Reading progress' })}
+      <button class="button secondary reviewer-top" type="button" aria-label="Back to top" data-reviewer-top hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+        <span>Back to top</span>
+      </button>
+    </div>
     <header class="reviewer-hero">
       <div>
         <p class="eyebrow">Module ${module.number} reviewer</p>
@@ -108,6 +123,10 @@ export function reviewerMarkup(module, finished) {
       ${cartridge(module, 'available')}
     </header>
     <div class="reviewer-content">
+      <nav class="reviewer-outline" aria-labelledby="reviewer-sections">
+        <h2 id="reviewer-sections">Sections</h2>
+        <ol role="list">${outline}</ol>
+      </nav>
       ${sections}
       <div class="screen-action">
         <button type="button" class="button primary" data-finish-review="${module.id}">${finished ? 'Back to quizzes' : 'Finish review and see quizzes'}</button>

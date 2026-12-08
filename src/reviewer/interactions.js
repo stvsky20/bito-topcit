@@ -74,6 +74,17 @@ function checkBoard(board) {
     correctAll ? 'correct' : 'incorrect');
 }
 
+function reviewerScrollBehavior() {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+}
+
+export function jumpToReviewerSection(main, id, behavior = 'instant') {
+  const heading = document.getElementById(id);
+  if (!heading?.matches('.reviewer-reading h2') || !main.contains(heading)) return;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'start', behavior });
+}
+
 export function connectReviewer(main, finish) {
   let active;
 
@@ -126,7 +137,19 @@ export function connectReviewer(main, finish) {
     worker.postMessage({ source, language: lab.language, seed: lab.seed });
   }
 
-  main.addEventListener('click', ({ target }) => {
+  main.addEventListener('click', (event) => {
+    const { target } = event;
+    const section = target.closest('[data-reviewer-section]');
+    if (section && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      jumpToReviewerSection(main, section.dataset.reviewerSection, reviewerScrollBehavior());
+      return;
+    }
+    if (target.closest('[data-reviewer-top]')) {
+      main.querySelector('#screen-heading').focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: reviewerScrollBehavior() });
+      return;
+    }
     const completion = target.closest('[data-finish-review]');
     if (completion) { finish(completion.dataset.finishReview); return; }
     const panel = target.closest('[data-lab]');
