@@ -408,4 +408,39 @@ export const reviewers = {
       },
     ],
   },
+  'critical-thinking': {
+    intro: 'Trace a small example before you trust a grading rule, an index, or a loop.',
+    sections: [
+      { title: 'Keep the two totals separate', art: 'terminal', paragraphs: [
+        'The General Weighted Average (GWA) uses two sums. Add `units * grade` to the **weighted total** and add `units` to the **unit total**. Skip invalid unit counts in both sums.',
+        { list: 'steps', items: [
+          'For 2 units at 100, add **200** to the weighted total and **2** to the unit total.',
+          'For 1 unit at 80, add **80** and **1**.',
+          'Divide `280` by `3` to get about **93.33**. In Java, cast one operand before dividing so it keeps the fractional part.',
+        ] },
+        'Check the **denominator** before dividing. If the total units are zero, there are no eligible subjects and the method can return `0.0`.',
+      ] },
+      { title: 'Test the boundary and return the result', art: 'brief', paragraphs: [
+        '“75 or higher” includes **75**. Try `74`, `75`, and `76` to see whether the condition includes the exact threshold while rejecting the value just below it.',
+        'A method such as `int sum(int a, int b)` transfers a value back to the calling code with `return a + b;`. Console output lets a person read the result while the returned value lets the rest of the program use it.',
+      ] },
+      { title: 'Match the operation to the collection', art: 'terminal', paragraphs: [
+        'A Java array has a fixed length and uses zero-based indexes. Think of the first index as **zero steps from the start**, so the third value is at index `2`.',
+        'An `ArrayList` can grow. Use `add(value)` to append to it, and use `get(index)` to read an element at a position.',
+      ] },
+      { title: 'Track the best value seen so far', art: 'chart', paragraphs: [
+        'For a **nonempty** array, begin with the first element as the current maximum, then compare each remaining element with that value. A starting value of `0` can give the wrong result for an all-negative array.',
+        'Trace `[-8, -3, -6]` on paper. The current maximum starts at `-8`, changes to `-3`, and stays at `-3` when the loop sees `-6`.',
+      ] },
+    ],
+    checkpoints: [
+      { after: 0, prompt: 'Both values are integers. Which expression keeps the fraction in `280 / 3` in Java?',
+        choices: ['280 / 3', '(double) 280 / 3', '(double) (280 / 3)'], answer: 1,
+        explanation: 'Casting an operand before division makes the operation use floating-point arithmetic.' },
+      { lab: 'grading-boundary', after: 1 },
+      { after: 3, prompt: 'For [-8, -3, -6], what is the first and the final value of highest?',
+        choices: ['0, 0', '-8, -6', '-8, -3'], answer: 2,
+        explanation: 'Begin with the first element. Update at -3 and keep it because -6 is smaller.' },
+    ],
+  },
 };

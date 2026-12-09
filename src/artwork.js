@@ -9,6 +9,7 @@ import businessArt from './assets/business-cartridge.webp';
 import communicationArt from './assets/communication-cartridge.webp';
 import projectArt from './assets/project-cartridge.webp';
 import integratedFieldArt from './assets/integrated-field-cartridge.webp';
+import criticalThinkingArt from './assets/critical-thinking-cartridge.svg';
 
 const mascotPoses = {
   welcome: { source: welcomeArt, width: 476 },
@@ -29,6 +30,7 @@ const cartridges = {
   communication: communicationArt,
   project: projectArt,
   integrated: integratedFieldArt,
+  'critical-thinking': criticalThinkingArt,
 };
 
 export function illustration(name) {

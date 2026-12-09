@@ -66,6 +66,8 @@ const topicReviewers = {
       'For a room revenue summary, use `WHERE` for the time range, `GROUP BY` for one total per room, and `HAVING` for the minimum total. Compute the base charge per stay before adding it to the room total.',
     ] },
   ]),
+  'grades-and-methods': selectSections('critical-thinking', 'Translate grading rules into Java conditions and calculations.', [0, 1]),
+  'arrays-and-list-reasoning': selectSections('critical-thinking', 'Work out which element a program reads and how it updates its running maximum.', [2, 3]),
 };
 
 export function topicReviewer(module, lesson) {

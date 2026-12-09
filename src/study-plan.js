@@ -1,4 +1,5 @@
 import { subjects } from './lessons.js';
+import { getMockExam } from './practice/mock-exams.js';
 import { readProgressValue as read, writeProgressValue as write } from './progress-storage.js';
 
 export const studyKeys = {
@@ -50,7 +51,7 @@ export function readStudyPlan(now = new Date()) {
     return {
       starter: false,
       sessions: saved.filter((session) => session && typeof session.id === 'string' && /^[\w-]{1,100}$/.test(session.id)
-        && (isMockTest(session) || (!session.kind && subjectIds.has(session.subject)))
+        && (isMockTest(session) ? (!session.examId || getMockExam(session.examId)) : (!session.kind && subjectIds.has(session.subject)))
         && validDay(session.date) && validTime(session.time)),
     };
   }

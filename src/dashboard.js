@@ -6,6 +6,7 @@ import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study
 import { percentComplete, remainingLabel } from './learning-progress.js';
 import { trailStop } from './learning-map.js';
 import { flashcardsMarkup } from './flashcards.js';
+import { finalMockExam, getMockExam, mockExamLink, mockExams } from './practice/mock-exams.js';
 
 const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
@@ -19,24 +20,25 @@ function sessionTime({ date, time }) {
 }
 
 function renderContinue(current) {
-  const { module, next, total, done } = current ?? {};
-  const title = next?.title ?? 'All modules complete';
+  const { module, exam, next, total, done } = current ?? {};
+  const title = next?.title ?? 'Course complete';
   return `
     <section class="dash-panel continue-card" aria-labelledby="continue-heading">
       <div class="continue-copy">
         <h2 id="continue-heading" class="eyebrow">Continue learning</h2>
         ${module ? `<p class="continue-subject">${module.title}</p>` : ''}
         <h3>${title}</h3>
+        ${exam ? `<p class="continue-subject">${exam.coverage} · ${exam.bank.size} questions</p>` : ''}
         ${module ? `<div class="continue-progress">
           <progress class="meter" aria-label="${module.title} progress" max="${total}" value="${done}"></progress>
           <p>${percentComplete(done, total)}% complete · ${remainingLabel(current)}</p>
         </div>` : ''}
         <div class="mode-actions">
-          <a class="button primary dash-cta" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Take mock test'}</a>
+          <a class="button primary dash-cta" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Retake final mock test'}</a>
           <a class="button secondary" href="#flashcards${module ? '/' + module.id : ''}">Review flashcards</a>
         </div>
       </div>
-      ${illustration(module ? 'welcome' : 'celebrate')}
+      ${exam ? mockTestIcon : illustration(module ? 'welcome' : 'celebrate')}
     </section>`;
 }
 
@@ -52,11 +54,12 @@ function renderUpcoming(sessions) {
       </time>`;
     const when = `<p>${weekday.format(date)}, ${sessionTime(session)}</p>`;
     if (isMockTest(session)) {
+      const exam = getMockExam(session.examId) ?? finalMockExam;
       return `<li>
         <a class="upcoming-item upcoming-mock" href="#mock-test/${session.id}">
           ${dateChip}
           ${mockTestIcon}
-          <div><strong>Mock test</strong>${when}</div>
+          <div><strong>${exam.title}</strong>${when}</div>
           ${navigationArrow()}
         </a>
       </li>`;
@@ -109,31 +112,33 @@ function renderStreak(now, days) {
 function knowledgeMarker(module, state) {
   const badge = state === 'complete' ? '✓' : state === 'next' ? 'Next' : '';
   return `<span class="knowledge-marker" data-marker="${state}" aria-hidden="true">
-    ${cartridge(module, 'available')}
+    ${module ? cartridge(module, 'available') : mockTestIcon}
     ${badge ? `<span class="knowledge-marker-tag">${badge}</span>` : ''}
   </span>`;
 }
 
 function renderKnowledge({ entries, current, total, done }) {
   const stops = entries.map((entry, index) => {
-    const { module, done, total } = entry;
+    const { module, exam, done, total } = entry;
     const next = current === entry;
     const complete = done === total;
+    const title = module?.title ?? exam.title;
+    const href = module ? '#module/' + module.id : mockExamLink(exam);
     const { position, trail } = trailStop(index, entries.length);
-    return `<li class="knowledge-stop" data-module="${module.id}" style="--stop-position:${position}%">
+    return `<li class="knowledge-stop" data-module="${module?.id ?? 'mock-exam'}" style="--stop-position:${position}%">
       ${trail}
       <a class="knowledge-stop-link" data-knowledge-state="${complete ? 'complete' : next ? 'next' : 'upcoming'}"
-        ${next ? 'aria-current="step"' : ''} href="#module/${module.id}">
+        ${next ? 'aria-current="step"' : ''} href="${href}">
         <div class="knowledge-stop-art">${knowledgeMarker(module, complete ? 'complete' : next ? 'next' : 'upcoming')}</div>
         <div class="knowledge-stop-copy">
-          <p class="eyebrow module-number">Module ${module.number}</p>
-          <h3>${module.title}</h3>
-          <p>${module.description}</p>
-          <div class="knowledge-module-progress">
+          <p class="eyebrow module-number">${module ? 'Module ' + module.number : exam.coverage}</p>
+          <h3>${title}</h3>
+          <p>${module?.description ?? (exam.bank.size + ' questions' + (complete ? ' · Complete' : ''))}</p>
+          ${module ? `<div class="knowledge-module-progress">
             <span>${remainingLabel(entry)}</span>
             <strong>${percentComplete(done, total)}%</strong>
           </div>
-          <progress class="meter" aria-label="${module.title} progress" value="${done}" max="${total}"></progress>
+          <progress class="meter" aria-label="${title} progress" value="${done}" max="${total}"></progress>` : ''}
         </div>
       </a>
     </li>`;
@@ -148,12 +153,12 @@ function renderKnowledge({ entries, current, total, done }) {
         <progress class="meter" aria-label="Overall course progress" value="${done}" max="${total}"></progress>
         <p>${done} of ${total} learning steps complete</p>
       </div>
-      <section class="knowledge-next" ${current ? `data-module="${current.module.id}"` : ''} aria-labelledby="knowledge-next-heading">
+      <section class="knowledge-next" ${current ? `data-module="${current.module?.id ?? 'mock-exam'}"` : ''} aria-labelledby="knowledge-next-heading">
         ${current ? knowledgeMarker(current.module, 'next') : illustration('celebrate')}
         <div class="knowledge-next-copy">
-          <h3 id="knowledge-next-heading">${current ? current.module.title : 'All modules complete'}</h3>
-          <p>${next?.title ?? 'Put all seven modules together in a mock test.'}</p>
-          <a class="button primary" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Take mock test'}</a>
+          <h3 id="knowledge-next-heading">${current?.module?.title ?? current?.exam?.title ?? 'Course complete'}</h3>
+          <p>${current?.exam?.coverage ?? next?.title ?? 'All learning steps complete.'}</p>
+          <a class="button primary" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Retake final mock test'}</a>
         </div>
       </section>
     </div>
@@ -187,19 +192,24 @@ export function connectStudyPlanner(refresh) {
   const date = form.elements.namedItem('date');
   const time = form.elements.namedItem('time');
   const subject = form.elements.namedItem('subject');
+  const exam = form.elements.namedItem('exam');
   const activity = form.elements.namedItem('activity');
   const subjectField = form.querySelector('[data-planner-subject]');
+  const examField = form.querySelector('[data-planner-exam]');
   const submit = form.querySelector('[type="submit"]');
   const sessions = document.querySelector('#planner-sessions');
   const status = document.querySelector('#planner-status');
   let openerId;
 
   subject.innerHTML = subjects.map(({ id, title }) => `<option value="${id}">${title}</option>`).join('');
+  exam.innerHTML = mockExams.map(({ id, title, coverage }) => `<option value="${id}">${title} · ${coverage}</option>`).join('');
 
   function setActivity() {
     const mock = activity.value === mockTestKind;
     subjectField.hidden = mock;
     subject.disabled = mock;
+    examField.hidden = !mock;
+    exam.disabled = !mock;
     submit.textContent = mock ? 'Schedule mock test' : 'Add session';
   }
 
@@ -207,7 +217,7 @@ export function connectStudyPlanner(refresh) {
     const plan = upcoming(readStudyPlan().sessions);
     sessions.innerHTML = plan.length ? plan.map((session) => {
       const mock = isMockTest(session);
-      const label = mock ? 'Mock test' : subjectById.get(session.subject).title;
+      const label = mock ? (getMockExam(session.examId) ?? finalMockExam).title : subjectById.get(session.subject).title;
       const formattedDate = shortDate.format(dateFor(session.date));
       const formattedTime = sessionTime(session);
       return `<li${mock ? ' class="planner-mock"' : ''}>
@@ -224,6 +234,7 @@ export function connectStudyPlanner(refresh) {
     openerId = opener.id;
     form.reset();
     activity.value = opener.dataset.openPlanner === mockTestKind ? mockTestKind : 'study';
+    exam.value = getMockExam(opener.dataset.examId)?.id ?? finalMockExam.id;
     setActivity();
     time.setCustomValidity('');
     date.min = dayKey();
@@ -241,11 +252,11 @@ export function connectStudyPlanner(refresh) {
     event.preventDefault();
     const plan = readStudyPlan().sessions;
     const mock = activity.value === mockTestKind;
-    if (!mock && !subjectById.has(subject.value)) return;
+    if (mock ? !getMockExam(exam.value) : !subjectById.has(subject.value)) return;
     const id = globalThis.crypto?.randomUUID?.() ?? 'session-' + Date.now().toString(36);
     const session = {
       id, date: date.value, time: time.value,
-      ...(mock ? { kind: mockTestKind } : { subject: subject.value }),
+      ...(mock ? { kind: mockTestKind, examId: exam.value } : { subject: subject.value }),
     };
     if (!upcoming([session]).length) {
       time.setCustomValidity('Choose a date and time in the future.');

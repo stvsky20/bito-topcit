@@ -1,4 +1,22 @@
 export const labs = {
+  'grading-boundary': {
+    language: 'java',
+    title: 'Test the exact passing grade',
+    task: 'Fix the passing condition so the checkpoint prints **Failed**, **Passed**, and **Passed**, one per line.',
+    note: 'Java learning runtime. The loop checks grades 74, 75, and 76.',
+    code: `class Main {
+  public static void main(String[] args) {
+    for (int grade = 74; grade <= 76; grade++) {
+      if (grade > 75) {
+        System.out.println("Passed");
+      } else {
+        System.out.println("Failed");
+      }
+    }
+  }
+}`,
+    expected: 'Failed\nPassed\nPassed',
+  },
   java: {
     language: 'java',
     title: 'Fix a Java loop',

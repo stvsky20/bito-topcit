@@ -35,6 +35,7 @@
 .mock-intro-copy > p:not(.mock-booking, .review-notice) { color: var(--bito-muted); }
 .mock-facts { font-weight: 800; }
 .mock-intro .mock-actions { margin-top: 5px; }
+.mock-exam-options { display: flex; flex-wrap: wrap; gap: 10px; }
 
 .mock-hero-art {
   width: min(100%, 320px);

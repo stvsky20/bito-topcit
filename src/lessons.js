@@ -2,6 +2,7 @@ import { softwareQuizzes } from './practice/software.js';
 import { dataQuizzes, hotelQuizzes } from './practice/data.js';
 import { reliabilityQuizzes, systemsQuizzes } from './practice/systems.js';
 import { businessQuizzes, communicationQuizzes, projectQuizzes } from './practice/business.js';
+import { criticalThinkingQuizzes } from './practice/critical-thinking.js';
 
 const softwareLessons = [
   {
@@ -180,6 +181,15 @@ export const modules = [
     intro: 'Apply database and architecture skills to the reviewer’s case studies.',
     cartridge: 'integrated',
     lessons: [...reliabilityQuizzes, ...hotelQuizzes],
+  },
+  {
+    id: 'critical-thinking',
+    number: 8,
+    title: 'Critical Thinking',
+    description: 'Weighted grades, boundaries, and code tracing.',
+    intro: 'Turn grading rules into Java expressions, then trace arrays and lists to check your reasoning.',
+    cartridge: 'critical-thinking',
+    lessons: criticalThinkingQuizzes,
   },
 ];
 

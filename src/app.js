@@ -546,8 +546,8 @@ window.addEventListener('storage', ({ key }) => {
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
 connectStudyPlanner(() => renderRoute(false));
 connectStudyCalendar();
-const mockTest = connectMockTest(main, (markup, { focus, setup }) => {
-  renderScreen(markup, { focus, title: 'Mock test', module: setup ? undefined : { title: 'TOPCIT mock test' } });
+const mockTest = connectMockTest(main, (markup, { focus, setup, title }) => {
+  renderScreen(markup, { focus, title, module: setup ? undefined : { title } });
   selectDashboardLink('mock-test');
 });
 const stopReviewerLab = connectReviewer(main, (id) => {

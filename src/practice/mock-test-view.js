@@ -4,6 +4,7 @@ import { escapeHtml } from '../join-example.js';
 import { dateFor } from '../study-plan.js';
 import { answerOptions, questionContent } from './quiz.js';
 import { solutionMaterial } from './material.js';
+import { mockExamLink, mockExams } from './mock-exams.js';
 import { questionGrid, questionNavigator } from './question-nav.js';
 
 const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -24,7 +25,8 @@ function button(action, label, variant = 'secondary') {
   return `<button type="button" class="button ${variant}" data-mock-action="${action}">${label}</button>`;
 }
 
-export function setupView({ total, moduleCount, attempt, scheduled, notice }) {
+export function setupView({ exam, attempt, scheduled, notice }) {
+  const total = exam.bank.size;
   const active = attempt && !attempt.submitted;
   const answered = active ? attempt.answers.filter((answer) => answer !== null).length : 0;
   const started = active ? button('continue', 'Continue mock test', 'primary') + button('restart', 'Start a new test')
@@ -34,8 +36,8 @@ export function setupView({ total, moduleCount, attempt, scheduled, notice }) {
   return `<section class="mock-page mock-landing" aria-labelledby="screen-heading">
     <div class="mock-intro">
       <div class="mock-intro-copy">
-        <h1 id="screen-heading" tabindex="-1">TOPCIT mock test</h1>
-        <p class="mock-facts">${total} questions · ${moduleCount} modules · Untimed</p>
+        <h1 id="screen-heading" tabindex="-1">${exam.title}</h1>
+        <p class="mock-facts">${exam.coverage} · ${total} questions · Untimed</p>
         <p>Skip and revisit questions as you go. See your score and explanations after you submit.</p>
         ${when}
         ${active ? `<div class="activity-summary" data-tone="exam">
@@ -43,10 +45,14 @@ export function setupView({ total, moduleCount, attempt, scheduled, notice }) {
           <p>Saved attempt · ${answered} of ${total} answered</p>
         </div>` : ''}
         ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
-        ${actions(started + '<button class="button secondary" type="button" id="mock-plan-button" data-open-planner="mock-test">Schedule a mock test</button>')}
+        ${actions(started + `<button class="button secondary" type="button" id="mock-plan-button" data-open-planner="mock-test" data-exam-id="${exam.id}">Schedule this test</button>`)}
       </div>
       <div class="mock-hero-art">${mockTestIcon}</div>
     </div>
+    <nav class="mock-exam-options" aria-label="Mock tests">
+      ${mockExams.filter((option) => option !== exam).map((option) =>
+        `<a class="button secondary" href="${mockExamLink(option)}">${option.title} · ${option.coverage}</a>`).join('')}
+    </nav>
   </section>`;
 }
 

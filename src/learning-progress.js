@@ -1,5 +1,6 @@
 import { flashcardLink, reviewedCardCount, topicFlashcardDecks } from './flashcards.js';
 import { modules } from './lessons.js';
+import { mockExamComplete, mockExamLink, mockExams } from './practice/mock-exams.js';
 
 export function percentComplete(done, total) {
   return Math.round(done * 100 / total);
@@ -33,8 +34,16 @@ export function moduleProgress(module, completed, reviewed, last = {}) {
 }
 
 export function learningProgress(completed, reviewed, last) {
-  const entries = modules.map((module) => moduleProgress(module, completed, reviewed, last));
-  const recent = entries.find(({ module }) => module.id === last.reviewer
+  const moduleEntries = modules.map((module) => moduleProgress(module, completed, reviewed, last));
+  const examsByStop = new Map(mockExams.map((exam) => [exam.modules.at(-1).id, exam]));
+  const entries = moduleEntries.flatMap((entry) => {
+    const exam = examsByStop.get(entry.module.id);
+    if (!exam) return [entry];
+    const done = Number(mockExamComplete(exam));
+    const next = done ? null : { title: exam.title, href: mockExamLink(exam), action: 'Open mock test' };
+    return [entry, { exam, total: 1, done, next }];
+  });
+  const recent = moduleEntries.find(({ module }) => module.id === last.reviewer
     || module.lessons.some(({ id }) => [last.reviewer, last.flashcards, last.quiz].includes(id)));
   const current = recent?.next ? recent : entries.find(({ next }) => next);
   const total = entries.reduce((sum, entry) => sum + entry.total, 0);

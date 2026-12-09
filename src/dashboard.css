@@ -498,6 +498,12 @@
 :is(.knowledge-section [data-module], .module-path)[data-module="integrated-field"] {
   --module-color: #427b31; --module-edge: #325b24; --module-wash: #ecf6e3; --module-hue: -129deg;
 }
+:is(.knowledge-section [data-module], .module-path)[data-module="critical-thinking"] {
+  --module-color: #ad5140; --module-edge: #793431; --module-wash: #ffede4;
+}
+.knowledge-section [data-module="mock-exam"] {
+  --module-color: var(--bito-exam); --module-edge: var(--bito-exam-ink); --module-wash: var(--bito-exam-paper);
+}
 .knowledge-section h2 { font-size: 1.45rem; }
 .knowledge-summary {
   display: grid;
@@ -560,6 +566,8 @@
   place-items: center;
 }
 .knowledge-marker > .art, .knowledge-marker > .data-cartridge { width: 100%; }
+.knowledge-marker > .mock-test-art { width: 100%; height: auto; }
+.continue-card > .mock-test-art { width: 100%; height: auto; }
 .knowledge-marker > :is(.art, .data-cartridge) { filter: hue-rotate(var(--module-hue)); }
 .knowledge-marker-tag {
   position: absolute;
@@ -776,7 +784,7 @@
 }
 
 .planner-form label:first-child,
-.planner-form [data-planner-subject],
+.planner-form :is([data-planner-subject], [data-planner-exam]),
 .planner-form .primary { grid-column: 1 / -1; }
 
 .planner-form input,

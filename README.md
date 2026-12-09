@@ -2,6 +2,8 @@
 
 Bito is a responsive web prototype for students reviewing for TOPCIT. The dashboard shows the next lesson, a rolling seven-day study schedule, upcoming sessions, a study streak, and progress in Knowledge zone.
 
+The learning path covers eight modules, including Critical Thinking. Checkpoint mock tests follow Modules 3 and 6 and cover Modules 1–3 and 4–6 respectively. The final mock test covers all eight modules. Each test can be scheduled and keeps a separate saved attempt.
+
 - **Software Development** includes a boundary-values exercise and an unlockable regression-testing follow-up.
 - **Data Management** includes a SQL LEFT JOIN exercise with campus booking tables and a worked query result.
 - **Systems Architecture & Information Security** and **IT Business** appear in Knowledge zone and are available as scheduling subjects. Their lessons are planned.
