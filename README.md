@@ -8,7 +8,7 @@ The learning path covers eight modules, including Critical Thinking. Within each
 - **Data Management** includes a SQL LEFT JOIN exercise with campus booking tables and a worked query result.
 - **Systems Architecture & Information Security** and **IT Business** appear in Knowledge zone and are available as scheduling subjects. Their lessons are planned.
 
-Quizzes offer an optional Bito hint, answer-specific feedback, and a retry path. Software Development and Data Management each have five flashcards. Reveal a card, mark it as known or for more practice, and review marked cards again at the end of the deck. An unfinished pass keeps its card order, current card, and reveal state. Reopen it to continue, start over, or shuffle and start a new pass. Lesson completion, the last opened lesson, flashcard ratings, study days, and schedule edits are saved in the current browser. The dashboard uses a labeled starter plan until the first edit. Completing a quiz or reviewing a deck counts as a study day on the device’s local calendar.
+Quizzes offer an optional Bito hint, answer-specific feedback, and a retry path. Software Development and Data Management each have five flashcards. Reveal a card, mark it as known or for more practice, and review marked cards again at the end of the deck. An unfinished pass keeps its card order, current card, and reveal state. Reopen it to continue, start over, or shuffle and start a new pass. Lesson completion, the last opened lesson, flashcard ratings, study days, and schedule edits are saved in the current browser. The study schedule starts empty and shows sessions the learner adds. Completing a quiz or reviewing a deck counts as a study day on the device’s local calendar.
 
 ## Run locally
 

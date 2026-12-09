@@ -174,7 +174,7 @@ function renderKnowledge({ entries, current, total, done }) {
 }
 
 export function dashboardMarkup(progress, now = new Date()) {
-  const { sessions, starter } = readStudyPlan(now);
+  const { sessions } = readStudyPlan();
   const future = upcoming(sessions, now);
   const studied = studyDays();
   return `<div class="dashboard" id="home">
@@ -185,7 +185,7 @@ export function dashboardMarkup(progress, now = new Date()) {
     <div class="dashboard-grid">
       ${renderContinue(progress.current)}
       ${renderStreak(now, studied)}
-      ${studyScheduleMarkup(now, future, starter, studied)}
+      ${studyScheduleMarkup(now, future, studied)}
       ${renderUpcoming(future, progress.entries)}
     </div>
     ${renderKnowledge(progress)}

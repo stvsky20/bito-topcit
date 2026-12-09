@@ -68,13 +68,13 @@ function monthButton(change, label) {
   </button>`;
 }
 
-export function studyScheduleMarkup(now, sessions, starter, studied) {
+export function studyScheduleMarkup(now, sessions, studied) {
   const month = chosenMonth ?? monthStart(now);
   const weekEnd = dayKey(offsetDay(now, 6));
   const nextSeven = sessions.filter(({ date }) => date <= weekEnd);
   const mocks = nextSeven.filter(isMockTest).length;
   const studies = nextSeven.length - mocks;
-  const summary = [
+  const summary = nextSeven.length === 0 ? 'Nothing scheduled in the next 7 days' : [
     !mocks || studies ? studies + (studies === 1 ? ' session' : ' sessions') : '',
     mocks ? mocks + (mocks === 1 ? ' mock test' : ' mock tests') : '',
   ].filter(Boolean).join(' and ') + ' in the next 7 days';
@@ -86,7 +86,7 @@ export function studyScheduleMarkup(now, sessions, starter, studied) {
           <h2 id="study-plan" tabindex="-1" data-dashboard-section="study-plan">Study schedule</h2>
           <p>${summary}</p>
         </div>
-        <button id="open-planner" class="button secondary" type="button" data-open-planner>${starter ? 'Edit starter plan' : 'Plan a session'}</button>
+        <button id="open-planner" class="button secondary" type="button" data-open-planner>Plan a session</button>
       </div>
       <div class="study-calendar">
         <div class="calendar-toolbar">
@@ -113,7 +113,7 @@ export function connectStudyCalendar() {
     const now = new Date();
     const month = monthStart(chosenMonth ?? now, Number(button.dataset.calendarMove));
     showStudyMonth(month);
-    const sessions = upcoming(readStudyPlan(now).sessions, now);
+    const sessions = upcoming(readStudyPlan().sessions, now);
     document.querySelector('#calendar-month').textContent = monthLabel.format(month);
     document.querySelector('#calendar-weeks').innerHTML = calendarWeeks(month, now, sessions, studyDays());
   });

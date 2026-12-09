@@ -117,41 +117,49 @@
 .bito-idle-wave, .bito-idle-blink { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .bito-idle { overflow: visible; }
   .bito-idle-body { clip-path: url(#bito-idle-body); }
 
   .bito-idle-pose {
-    transform-origin: 52% 94%;
-    animation: bito-idle-lean 11s cubic-bezier(.77, 0, .175, 1) infinite;
+    transform-origin: 50% 52%;
+    animation: bito-idle-tumble 9s cubic-bezier(.77, 0, .175, 1) infinite;
   }
 
   .bito-idle-wave {
     display: inline;
     transform-origin: 87.6% 44.5%;
-    animation: bito-idle-wave 11s cubic-bezier(.77, 0, .175, 1) infinite;
+    animation: bito-idle-wave 9s cubic-bezier(.77, 0, .175, 1) infinite;
   }
 
   .bito-idle-blink {
     display: inline;
     opacity: 0;
-    animation: bito-idle-blink 11s steps(1) infinite;
+    animation: bito-idle-blink 9s steps(1) infinite;
   }
 }
 
-/* The mascot rests for most of the loop, with a blink on either side of the greeting. */
-@keyframes bito-idle-lean {
-  0%, 45%, 60%, 100% { transform: none; }
-  49%, 56% { transform: translateY(-2%) rotate(-2deg); }
+/* Anticipate the hop, tuck through a full turn, then settle into the wave. */
+@keyframes bito-idle-tumble {
+  0%, 24% { transform: translateY(0) rotate(0deg); }
+  28% { transform: translateY(4%) rotate(-10deg) scale(1.04, .94); }
+  32% { transform: translateY(-7%) rotate(58deg) scale(.94, 1.02); }
+  37% { transform: translateY(-9%) rotate(211deg) scale(.86); }
+  42% { transform: translateY(-3%) rotate(350deg) scale(.96); }
+  45% { transform: translateY(4%) rotate(366deg) scale(1.05, .93); }
+  49% { transform: translateY(-2%) rotate(354deg); }
+  61% { transform: translateY(-3%) rotate(352deg); }
+  67%, 100% { transform: translateY(0) rotate(360deg); }
 }
 
 @keyframes bito-idle-wave {
-  0%, 46%, 59%, 100% { transform: none; }
-  49%, 54% { transform: rotate(12deg); }
-  51.5%, 56.5% { transform: rotate(-9deg); }
+  0%, 46%, 64%, 100% { transform: none; }
+  50%, 56% { transform: rotate(18deg); }
+  53%, 59% { transform: rotate(-13deg); }
 }
 
 @keyframes bito-idle-blink {
-  0%, 19.4%, 70.4%, 100% { opacity: 0; }
-  18%, 69% { opacity: 1; }
+  0%, 17.6%, 46.6%, 82.6%, 100% { opacity: 0; }
+  16%, 45%, 81% { opacity: 1; }
 }
 
 .meter {
@@ -228,6 +236,7 @@
 
 .streak-card[data-active="false"] .streak-fire { fill: #e79950; }
 .streak-card[data-active="false"] .streak-ember { fill: #ffd78a; }
+.streak-spark { opacity: 0; }
 
 .streak-history {
   display: grid;
@@ -273,19 +282,32 @@
     transform-origin: center bottom;
   }
   .streak-fire {
-    animation: streak-flicker 250ms cubic-bezier(0.77, 0, 0.175, 1) 10 alternate;
+    animation: streak-flicker 1.15s ease infinite;
   }
   .streak-ember {
-    animation: streak-ember 200ms cubic-bezier(0.77, 0, 0.175, 1) 12 alternate;
+    animation: streak-ember .78s ease infinite;
   }
+  .streak-spark { animation: streak-spark-up 1.65s ease-out infinite; }
+  .streak-spark-right { animation-delay: -.8s; }
 }
 
 @keyframes streak-flicker {
-  to { transform: rotate(-4deg) scale(0.98, 1.05); }
+  0%, 100% { transform: none; }
+  24% { transform: rotate(-5deg) scale(.97, 1.08); }
+  57% { transform: rotate(4deg) scale(1.04, .97); }
+  78% { transform: rotate(-2deg) scale(.99, 1.045); }
 }
 
 @keyframes streak-ember {
-  to { transform: translate(4%, -5%) scale(1.06, 0.94); opacity: .87; }
+  0%, 100% { transform: none; opacity: 1; }
+  38% { transform: translate(-4%, -7%) scale(.93, 1.12); opacity: .9; }
+  72% { transform: translate(4%, -2%) scale(1.08, .95); }
+}
+
+@keyframes streak-spark-up {
+  0%, 16% { transform: translateY(6px); opacity: 0; }
+  34% { opacity: .9; }
+  65%, 100% { transform: translateY(-9px); opacity: 0; }
 }
 
 .plan-card,

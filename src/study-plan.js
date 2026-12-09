@@ -45,24 +45,12 @@ export function upcoming(sessions, now = new Date()) {
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
 
-export function readStudyPlan(now = new Date()) {
+export function readStudyPlan() {
   const saved = read(studyKeys.plan);
-  if (Array.isArray(saved)) {
-    return {
-      starter: false,
-      sessions: saved.filter((session) => session && typeof session.id === 'string' && /^[\w-]{1,100}$/.test(session.id)
-        && (isMockTest(session) ? (!session.examId || getMockExam(session.examId)) : (!session.kind && subjectIds.has(session.subject)))
-        && validDay(session.date) && validTime(session.time)),
-    };
-  }
-
   return {
-    starter: true,
-    sessions: [
-      { id: 'starter-software', subject: 'software-development', date: dayKey(offsetDay(now, 1)), time: '19:00' },
-      { id: 'starter-data', subject: 'data-management', date: dayKey(offsetDay(now, 3)), time: '19:00' },
-      { id: 'starter-review', subject: 'software-development', date: dayKey(offsetDay(now, 5)), time: '10:00' },
-    ],
+    sessions: Array.isArray(saved) ? saved.filter((session) => session && typeof session.id === 'string' && /^[\w-]{1,100}$/.test(session.id)
+      && (isMockTest(session) ? (!session.examId || getMockExam(session.examId)) : (!session.kind && subjectIds.has(session.subject)))
+      && validDay(session.date) && validTime(session.time)) : [],
   };
 }
 

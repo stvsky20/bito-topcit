@@ -11,7 +11,7 @@ import { activityProgress, connectActivityProgress } from './activity-progress.j
 import { cartridge, illustration, navigationArrow } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { connectDashboardNavigation } from './dashboard-navigation.js';
-import { connectStudyCalendar } from './study-calendar.js';
+import { connectStudyCalendar, showStudyMonth } from './study-calendar.js';
 import { completeReviewer, completedReviewers, lastLearningActivity, recordStudyDay, rememberFlashcards, rememberLesson, rememberReviewer } from './study-plan.js';
 import { learningProgress, percentComplete, remainingLabel } from './learning-progress.js';
 import { lockIcon, modulePathMarkup } from './learning-map.js';
@@ -624,6 +624,7 @@ connectAccount((signedIn, accountChanged) => {
   if (!completed) return;
   completed = readProgress();
   document.querySelector('#planner').close();
+  showStudyMonth(new Date());
   history.replaceState(null, '', '#home');
   renderRoute();
 });
