@@ -6,7 +6,7 @@ import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study
 import { percentComplete, remainingLabel } from './learning-progress.js';
 import { lockIcon, trailStop } from './learning-map.js';
 import { flashcardsMarkup } from './flashcards.js';
-import { finalMockExam, getMockExam, mockExamLink, mockExams } from './practice/mock-exams.js';
+import { finalMockExam, getMockExam, mockExamLink, mockExams, readMockAttempt } from './practice/mock-exams.js';
 
 const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
@@ -20,13 +20,21 @@ function sessionTime({ date, time }) {
 }
 
 function renderContinue(current) {
-  const { module, exam, next, total, done } = current ?? {};
+  const { module, exam, next, total, done, started } = current ?? {};
   const title = next?.title ?? 'Course complete';
   const theme = module?.id ?? (exam ? 'mock-exam' : null);
+  const newModule = module && !started;
+  const savedExam = exam && readMockAttempt(exam)?.submitted === false;
+  let heading = 'Continue learning';
+  if (newModule) heading = module.number === 1 ? 'Start learning' : 'Start next module';
+  else if (exam && !savedExam) heading = 'Next up';
+  else if (!next) heading = 'TOPCIT course';
+  const action = newModule ? 'Start Module ' + module.number
+    : savedExam ? 'Continue mock test' : next?.action ?? 'Retake final mock test';
   return `
     <section class="dash-panel continue-card" aria-labelledby="continue-heading"${theme ? ` data-module="${theme}"` : ''}>
       <div class="continue-copy">
-        <h2 id="continue-heading" class="eyebrow">Continue learning</h2>
+        <h2 id="continue-heading" class="eyebrow">${heading}</h2>
         ${module ? `<p class="continue-subject">${module.title}</p>` : ''}
         <h3>${title}</h3>
         ${exam ? `<p class="continue-subject">${exam.coverage} · ${exam.bank.size} questions</p>` : ''}
@@ -35,7 +43,7 @@ function renderContinue(current) {
           <p>${percentComplete(done, total)}% complete · ${remainingLabel(current)}</p>
         </div>` : ''}
         <div class="mode-actions">
-          <a class="button primary dash-cta" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Retake final mock test'}</a>
+          <a class="button primary dash-cta" href="${next?.href ?? '#mock-test'}">${action}</a>
           <a class="button secondary" href="#flashcards">Flashcard decks</a>
         </div>
       </div>

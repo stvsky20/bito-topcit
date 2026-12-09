@@ -40,7 +40,9 @@ function moduleProgress(module, completed, reviewed, last, unlocked, lockedDetai
     }
   }
   const next = steps.find((step) => step.unlocked && !step.done);
-  return { module, topics, unlocked, lockedDetail, total: steps.length, done: steps.filter(({ done }) => done).length, next };
+  const done = steps.filter((step) => step.done).length;
+  const started = done > 0 || topics.some(({ lesson }) => lesson.id === last.reviewer);
+  return { module, topics, unlocked, lockedDetail, total: steps.length, done, started, next };
 }
 
 export function learningProgress(completed, reviewed, last = {}) {
