@@ -119,26 +119,21 @@
     <dialog class="planner" id="planner" aria-labelledby="planner-heading">
       <div class="planner-inner">
         <div class="planner-heading">
-          <h2 id="planner-heading" tabindex="-1">Plan an activity</h2>
+          <h2 id="planner-heading" tabindex="-1">Schedule activity</h2>
           <button class="button secondary" type="button" data-plan-close>Close</button>
         </div>
         <form id="study-form" class="planner-form">
-          <section class="planner-suggestion" data-planner-suggestion aria-labelledby="planner-suggestion-heading">
-            <p class="eyebrow">Suggested next</p>
-            <h3 id="planner-suggestion-heading"></h3>
-            <label data-planner-scope>How much to study <select name="count"></select></label>
-            <ol aria-label="Activities in this session"></ol>
-          </section>
+          <ol class="weekly-details" data-week-details></ol>
           <label>Date <input type="date" name="date" required></label>
           <label>Time <input type="time" name="time" required></label>
-          <p class="dashboard-muted planner-hint" data-planner-hint aria-live="polite"></p>
-          <button class="button primary" type="submit">Add session</button>
-          <p id="planner-status" role="status" tabindex="-1"></p>
+          <p class="weekly-booking-error" data-week-error role="status"></p>
+          <div class="mode-actions weekly-booking-actions">
+            <button class="button primary" type="submit">Schedule</button>
+            <button class="button secondary" type="button" data-week-move hidden>Move on calendar</button>
+            <button class="button secondary" type="button" data-week-remove hidden>Remove</button>
+            <a class="button secondary" data-week-open-activity hidden>Open activity</a>
+          </div>
         </form>
-        <section class="planner-sessions" aria-labelledby="planner-sessions-heading">
-          <h3 id="planner-sessions-heading">Scheduled activities</h3>
-          <ul id="planner-sessions"></ul>
-        </section>
       </div>
     </dialog>
     <script type="module" src="/src/app.js"></script>

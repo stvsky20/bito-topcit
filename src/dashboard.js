@@ -178,7 +178,7 @@ export function dashboardMarkup(progress, now = new Date()) {
     <div class="dashboard-grid">
       ${renderContinue(progress.current)}
       ${renderStreak(now, studied)}
-      ${studyScheduleMarkup(now, sessions, studied)}
+      ${studyScheduleMarkup(now, sessions, studied, progress)}
       ${renderUpcoming(future, progress.entries)}
     </div>
     ${renderKnowledge(progress)}

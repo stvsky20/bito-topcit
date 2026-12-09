@@ -19,7 +19,7 @@ export function trailStop(index, total) {
 }
 
 const stepNames = { reviewer: 'Reviewer', flashcards: 'Flashcards', quiz: 'Quiz' };
-const stepIcons = { reviewer: reviewerIcon, flashcards: flashcardsIcon, quiz: quizIcon };
+export const stepIcons = { reviewer: reviewerIcon, flashcards: flashcardsIcon, quiz: quizIcon };
 export const lockIcon = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2"/></svg>';
 
 export function modulePathMarkup({ module, topics, next, total }) {

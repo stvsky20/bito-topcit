@@ -1,5 +1,6 @@
 import './styles.css';
 import './dashboard.css';
+import './study-calendar.css';
 import './flashcards.css';
 import './practice/practice.css';
 import './practice/mock-test.css';
@@ -10,9 +11,8 @@ import { connectAccount } from './account.js';
 import { activityProgress, connectActivityProgress } from './activity-progress.js';
 import { cartridge, illustration, navigationArrow } from './artwork.js';
 import { dashboardMarkup } from './dashboard.js';
-import { connectStudyPlanner } from './study-planner.js';
 import { connectDashboardNavigation } from './dashboard-navigation.js';
-import { connectStudyCalendar, showStudyMonth } from './study-calendar.js';
+import { connectStudyCalendar, initializeWeekScroll, resetStudyWeek } from './study-calendar.js';
 import { completeReviewer, completedReviewers, lastLearningActivity, recordStudyDay, rememberFlashcards, rememberLesson, rememberReviewer } from './study-plan.js';
 import { learningProgress, percentComplete, remainingLabel } from './learning-progress.js';
 import { lockIcon, modulePathMarkup } from './learning-map.js';
@@ -128,6 +128,7 @@ function renderDashboard(section, focus, scrollToSection) {
   if (!dashboardNavigation || !focus) {
     const progress = courseProgress();
     renderScreen(dashboardMarkup(progress), { focus: false });
+    initializeWeekScroll(main);
     dashboardNavigation = connectDashboardNavigation(main.querySelector('.dashboard'), rail,
       (active) => selectDashboardLink(active, 'location'));
   }
@@ -580,8 +581,7 @@ window.addEventListener('storage', ({ key }) => {
 });
 
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
-connectStudyPlanner(courseProgress, () => renderRoute(false));
-connectStudyCalendar();
+connectStudyCalendar(courseProgress, () => renderRoute(false));
 const mockTest = connectMockTest(main, (markup, { focus, setup, title }) => {
   renderScreen(markup, { focus, title, module: setup ? undefined : { title } });
   selectDashboardLink('mock-test');
@@ -612,6 +612,7 @@ connectAccount((signedIn, accountChanged) => {
   dashboardNavigation?.disconnect();
   dashboardNavigation = undefined;
   document.querySelector('#planner').close();
+  resetStudyWeek();
   document.querySelector('#account-dialog').close();
   main.replaceChildren();
   rail.hidden = siteHeader.hidden = true;
@@ -625,7 +626,7 @@ connectAccount((signedIn, accountChanged) => {
   if (!completed) return;
   completed = readProgress();
   document.querySelector('#planner').close();
-  showStudyMonth(new Date());
+  resetStudyWeek();
   history.replaceState(null, '', '#home');
   renderRoute();
 });
