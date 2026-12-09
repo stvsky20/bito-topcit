@@ -114,6 +114,46 @@
 .dash-cta { width: auto; min-width: 152px; margin-top: 3px; min-height: 48px; }
 .continue-card .dash-cta { --primary-color: var(--continue-accent); --primary-edge: var(--continue-edge); }
 
+.bito-idle-wave, .bito-idle-blink { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bito-idle-body { clip-path: url(#bito-idle-body); }
+
+  .bito-idle-pose {
+    transform-origin: 52% 94%;
+    animation: bito-idle-lean 11s cubic-bezier(.77, 0, .175, 1) infinite;
+  }
+
+  .bito-idle-wave {
+    display: inline;
+    transform-origin: 87.6% 44.5%;
+    animation: bito-idle-wave 11s cubic-bezier(.77, 0, .175, 1) infinite;
+  }
+
+  .bito-idle-blink {
+    display: inline;
+    opacity: 0;
+    animation: bito-idle-blink 11s steps(1) infinite;
+  }
+}
+
+/* The mascot rests for most of the loop, with a blink on either side of the greeting. */
+@keyframes bito-idle-lean {
+  0%, 45%, 60%, 100% { transform: none; }
+  49%, 56% { transform: translateY(-2%) rotate(-2deg); }
+}
+
+@keyframes bito-idle-wave {
+  0%, 46%, 59%, 100% { transform: none; }
+  49%, 54% { transform: rotate(12deg); }
+  51.5%, 56.5% { transform: rotate(-9deg); }
+}
+
+@keyframes bito-idle-blink {
+  0%, 19.4%, 70.4%, 100% { opacity: 0; }
+  18%, 69% { opacity: 1; }
+}
+
 .meter {
   width: 100%;
   height: 11px;

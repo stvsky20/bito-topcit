@@ -1,5 +1,5 @@
 import streakArt from './assets/streak.svg?raw';
-import { cartridge, illustration, mockTestIcon, navigationArrow } from './artwork.js';
+import { animatedWelcome, cartridge, illustration, mockTestIcon, navigationArrow } from './artwork.js';
 import { subjects } from './lessons.js';
 import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
 import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
@@ -47,7 +47,7 @@ function renderContinue(current) {
           <a class="button secondary" href="#flashcards">Flashcard decks</a>
         </div>
       </div>
-      ${exam ? mockTestIcon : illustration(module ? 'welcome' : 'celebrate')}
+      ${exam ? mockTestIcon : module ? animatedWelcome() : illustration('celebrate')}
     </section>`;
 }
 
