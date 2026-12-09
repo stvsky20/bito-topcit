@@ -114,52 +114,58 @@
 .dash-cta { width: auto; min-width: 152px; margin-top: 3px; min-height: 48px; }
 .continue-card .dash-cta { --primary-color: var(--continue-accent); --primary-edge: var(--continue-edge); }
 
-.bito-idle-wave, .bito-idle-blink { display: none; }
+.bito-jump-motion { display: none; }
+.bito-jump-frame { overflow: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .bito-idle { overflow: visible; }
-  .bito-idle-body { clip-path: url(#bito-idle-body); }
-
-  .bito-idle-pose {
-    transform-origin: 50% 52%;
-    animation: bito-idle-tumble 9s cubic-bezier(.77, 0, .175, 1) infinite;
-  }
-
-  .bito-idle-wave {
+  .bito-jump { overflow: visible; }
+  .bito-jump-motion {
     display: inline;
-    transform-origin: 87.6% 44.5%;
-    animation: bito-idle-wave 9s cubic-bezier(.77, 0, .175, 1) infinite;
+    animation: bito-jump-arc 8s infinite;
   }
-
-  .bito-idle-blink {
-    display: inline;
+  .bito-jump-rest { animation: bito-jump-rest 8s steps(1) infinite; }
+  .bito-jump-frame {
     opacity: 0;
-    animation: bito-idle-blink 9s steps(1) infinite;
+    animation-duration: 8s;
+    animation-iteration-count: infinite;
+    animation-timing-function: steps(1);
   }
+  .bito-jump-crouch { animation-name: bito-jump-crouch; }
+  .bito-jump-stretch { animation-name: bito-jump-stretch; }
+  .bito-jump-tuck { animation-name: bito-jump-tuck; }
+  .bito-jump-land { animation-name: bito-jump-land; }
 }
 
-/* Anticipate the hop, tuck through a full turn, then settle into the wave. */
-@keyframes bito-idle-tumble {
-  0%, 24% { transform: translateY(0) rotate(0deg); }
-  28% { transform: translateY(4%) rotate(-10deg) scale(1.04, .94); }
-  32% { transform: translateY(-7%) rotate(58deg) scale(.94, 1.02); }
-  37% { transform: translateY(-9%) rotate(211deg) scale(.86); }
-  42% { transform: translateY(-3%) rotate(350deg) scale(.96); }
-  45% { transform: translateY(4%) rotate(366deg) scale(1.05, .93); }
-  49% { transform: translateY(-2%) rotate(354deg); }
-  61% { transform: translateY(-3%) rotate(352deg); }
-  67%, 100% { transform: translateY(0) rotate(360deg); }
+/* The frame changes articulate the limbs while this arc moves the whole sprite. */
+@keyframes bito-jump-arc {
+  0%, 21% { transform: translateY(0); animation-timing-function: ease-out; }
+  25% { transform: translateY(-13%); animation-timing-function: ease-in-out; }
+  29%, 100% { transform: translateY(0); }
 }
 
-@keyframes bito-idle-wave {
-  0%, 46%, 64%, 100% { transform: none; }
-  50%, 56% { transform: rotate(18deg); }
-  53%, 59% { transform: rotate(-13deg); }
+@keyframes bito-jump-rest {
+  0%, 31.5%, 100% { opacity: 1; }
+  19% { opacity: 0; }
 }
 
-@keyframes bito-idle-blink {
-  0%, 17.6%, 46.6%, 82.6%, 100% { opacity: 0; }
-  16%, 45%, 81% { opacity: 1; }
+@keyframes bito-jump-crouch {
+  0%, 21%, 100% { opacity: 0; }
+  19% { opacity: 1; }
+}
+
+@keyframes bito-jump-stretch {
+  0%, 23%, 29%, 100% { opacity: 0; }
+  21%, 27% { opacity: 1; }
+}
+
+@keyframes bito-jump-tuck {
+  0%, 27%, 100% { opacity: 0; }
+  23% { opacity: 1; }
+}
+
+@keyframes bito-jump-land {
+  0%, 31.5%, 100% { opacity: 0; }
+  29% { opacity: 1; }
 }
 
 .meter {
