@@ -206,6 +206,7 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled, rat
         label: 'Flashcard review progress', value: rated.size, total: cards.length, status: `${rated.size} / ${cards.length} reviewed`,
         context: `Card ${index + 1} of ${cards.length}`, sticky: true,
       })}
+      <div class="flashcard-stack" data-depth="${Math.min(2, cards.length - 1)}">
       <article class="flashcard" aria-labelledby="flash-prompt">
         <p class="flashcard-topic">${card.topic}</p>
         <div class="flashcard-face">
@@ -219,6 +220,7 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled, rat
           </section>` : ''}
         </div>
       </article>
+      </div>
       <div class="mode-actions flashcard-actions">
         ${revealed ? `
           <button type="button" class="button secondary" data-review="again" data-outcome="incorrect">Study again</button>
@@ -230,6 +232,32 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled, rat
         <button type="button" class="button secondary" data-review="${forward.toLowerCase()}">${forward} →</button>
       </div>` : ''}
     </section>`;
+}
+
+export function tossFlashcard(stack, outgoing, previous) {
+  if (!stack || !outgoing) return;
+  const incoming = stack.querySelector('.flashcard');
+  outgoing.inert = true;
+  outgoing.setAttribute('aria-hidden', 'true');
+  outgoing.removeAttribute('aria-labelledby');
+  for (const node of outgoing.querySelectorAll('[id]')) node.removeAttribute('id');
+  outgoing.classList.add('flashcard-outgoing');
+  stack.append(outgoing);
+
+  const easing = 'cubic-bezier(0.23, 1, 0.32, 1)';
+  const flight = outgoing.animate([
+    { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
+    {
+      transform: previous ? 'translate(-4%, 16%) rotate(-4deg) scale(.94)' : 'translate(6%, -48%) rotate(9deg) scale(.91)',
+      opacity: 0,
+    },
+  ], { duration: previous ? 160 : 220, easing });
+  flight.finished.then(() => outgoing.remove(), () => outgoing.remove());
+
+  incoming.animate([
+    { transform: 'translate(2%, 9px) scale(.97)' },
+    { transform: 'translate(0, 0) scale(1)' },
+  ], { duration: 180, easing });
 }
 
 export function reviewResultMarkup({ deck, mode, cards, again }) {

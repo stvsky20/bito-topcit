@@ -28,6 +28,46 @@
 
 .flash-review > .back-link { margin-bottom: -7px; }
 
+.flashcard-stack {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  overflow-clip-margin: 5px;
+}
+.flashcard-stack[data-depth="1"] { padding: 0 8px 8px 0; }
+.flashcard-stack[data-depth="2"] { padding: 0 15px 15px 0; }
+.flashcard-stack::before, .flashcard-stack::after {
+  position: absolute;
+  z-index: -1;
+  border: 2px solid var(--bito-border);
+  border-bottom-width: 4px;
+  border-radius: 20px;
+  pointer-events: none;
+}
+.flashcard-stack:is([data-depth="1"], [data-depth="2"])::after {
+  inset: 8px 0 0 8px;
+  background: var(--bito-lavender);
+  content: "";
+}
+.flashcard-stack[data-depth="2"]::before {
+  inset: 15px 0 0 15px;
+  background: var(--bito-lavender);
+  content: "";
+}
+.flashcard-stack[data-depth="2"]::after {
+  inset: 8px 7px 7px 8px;
+  border-color: var(--bito-control-border);
+  background: var(--bito-white);
+}
+.flashcard-outgoing {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto 0;
+  width: calc(100% - 15px);
+  pointer-events: none;
+}
+.flashcard-stack[data-depth="1"] > .flashcard-outgoing { width: calc(100% - 8px); }
+
 .flashcard {
   padding: 0 3px 6px;
   border-radius: 20px;

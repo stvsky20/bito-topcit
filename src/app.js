@@ -18,7 +18,7 @@ import { showCurrentQuestionTile, updateQuestionNavigator } from './practice/que
 import { connectMockTest, mockTestKey } from './practice/mock-test.js';
 import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
 import { reviewerMarkup } from './reviewer/view.js';
-import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating } from './flashcards.js';
+import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating, tossFlashcard } from './flashcards.js';
 import { flashcardSessionPrefix, loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
 
 const main = document.querySelector('#main');
@@ -180,17 +180,14 @@ function handleReview(action, pointer) {
     return pending === -1 ? 0 : pending;
   };
   const move = (index) => {
+    const animate = pointer && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const outgoing = animate ? main.querySelector('.flashcard-stack > .flashcard:not(.flashcard-outgoing)') : null;
     review.index = index;
     review.revealed = review.rated.has(review.cards[index]?.id);
     if (!saveCurrentReview()) return false;
     renderReview();
     main.querySelector('#flash-prompt')?.focus({ preventScroll: true });
-    if (pointer && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      main.querySelector('.flashcard')?.animate([
-        { transform: 'translateY(4px) scale(.97)' },
-        { transform: 'translateY(0) scale(1)' },
-      ], { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-    }
+    tossFlashcard(main.querySelector('.flashcard-stack'), outgoing, action === 'previous');
     return true;
   };
   if (action === 'previous') {
