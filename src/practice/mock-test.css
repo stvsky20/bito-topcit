@@ -36,6 +36,8 @@
 .mock-facts { font-weight: 800; }
 .mock-intro .mock-actions { margin-top: 5px; }
 .mock-exam-options { display: flex; flex-wrap: wrap; gap: 10px; }
+.mock-lock-note, .mock-exam-locked { display: inline-flex; align-items: center; gap: 7px; }
+.mock-exam-locked { color: var(--bito-muted); background: var(--bito-exam-paper); }
 
 .mock-hero-art {
   width: min(100%, 320px);

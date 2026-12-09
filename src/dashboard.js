@@ -4,7 +4,7 @@ import { subjects } from './lessons.js';
 import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
 import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
 import { percentComplete, remainingLabel } from './learning-progress.js';
-import { trailStop } from './learning-map.js';
+import { lockIcon, trailStop } from './learning-map.js';
 import { flashcardsMarkup } from './flashcards.js';
 import { finalMockExam, getMockExam, mockExamLink, mockExams } from './practice/mock-exams.js';
 
@@ -35,14 +35,14 @@ function renderContinue(current) {
         </div>` : ''}
         <div class="mode-actions">
           <a class="button primary dash-cta" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Retake final mock test'}</a>
-          <a class="button secondary" href="#flashcards${module ? '/' + module.id : ''}">Review flashcards</a>
+          <a class="button secondary" href="#flashcards">Flashcard decks</a>
         </div>
       </div>
       ${exam ? mockTestIcon : illustration(module ? 'welcome' : 'celebrate')}
     </section>`;
 }
 
-function renderUpcoming(sessions) {
+function renderUpcoming(sessions, entries) {
   const studies = sessions.filter((session) => !isMockTest(session)).slice(0, 3);
   const mocks = sessions.filter(isMockTest).slice(0, 3);
   const visible = new Set([...studies, ...mocks]);
@@ -55,14 +55,12 @@ function renderUpcoming(sessions) {
     const when = `<p>${weekday.format(date)}, ${sessionTime(session)}</p>`;
     if (isMockTest(session)) {
       const exam = getMockExam(session.examId) ?? finalMockExam;
-      return `<li>
-        <a class="upcoming-item upcoming-mock" href="#mock-test/${session.id}">
-          ${dateChip}
-          ${mockTestIcon}
-          <div><strong>${exam.title}</strong>${when}</div>
-          ${navigationArrow()}
-        </a>
-      </li>`;
+      const entry = entries.find((item) => item.exam === exam);
+      const content = `${dateChip}${mockTestIcon}<div><strong>${exam.title}</strong>${when}
+        ${entry.unlocked ? '' : `<p>${entry.lockedDetail}</p>`}</div>`;
+      return `<li>${entry.unlocked
+        ? `<a class="upcoming-item upcoming-mock" href="#mock-test/${session.id}">${content}${navigationArrow()}</a>`
+        : `<div class="upcoming-item upcoming-mock">${content}${lockIcon}</div>`}</li>`;
     }
     return `<li class="upcoming-item">
       ${dateChip}
@@ -110,7 +108,7 @@ function renderStreak(now, days) {
 }
 
 function knowledgeMarker(module, state) {
-  const badge = state === 'complete' ? '✓' : state === 'next' ? 'Next' : '';
+  const badge = state === 'complete' ? '✓' : state === 'next' ? 'Next' : state === 'locked' ? lockIcon : '';
   return `<span class="knowledge-marker" data-marker="${state}" aria-hidden="true">
     ${module ? cartridge(module, 'available') : mockTestIcon}
     ${badge ? `<span class="knowledge-marker-tag">${badge}</span>` : ''}
@@ -119,28 +117,28 @@ function knowledgeMarker(module, state) {
 
 function renderKnowledge({ entries, current, total, done }) {
   const stops = entries.map((entry, index) => {
-    const { module, exam, done, total } = entry;
+    const { module, exam, done, total, unlocked, lockedDetail } = entry;
     const next = current === entry;
     const complete = done === total;
     const title = module?.title ?? exam.title;
     const href = module ? '#module/' + module.id : mockExamLink(exam);
     const { position, trail } = trailStop(index, entries.length);
-    return `<li class="knowledge-stop" data-module="${module?.id ?? 'mock-exam'}" style="--stop-position:${position}%">
-      ${trail}
-      <a class="knowledge-stop-link" data-knowledge-state="${complete ? 'complete' : next ? 'next' : 'upcoming'}"
-        ${next ? 'aria-current="step"' : ''} href="${href}">
-        <div class="knowledge-stop-art">${knowledgeMarker(module, complete ? 'complete' : next ? 'next' : 'upcoming')}</div>
+    const state = !unlocked ? 'locked' : complete ? 'complete' : next ? 'next' : 'upcoming';
+    const attrs = `class="knowledge-stop-link" data-knowledge-state="${state}"`;
+    const content = `<div class="knowledge-stop-art">${knowledgeMarker(module, state)}</div>
         <div class="knowledge-stop-copy">
           <p class="eyebrow module-number">${module ? 'Module ' + module.number : exam.coverage}</p>
           <h3>${title}</h3>
-          <p>${module?.description ?? (exam.bank.size + ' questions' + (complete ? ' · Complete' : ''))}</p>
-          ${module ? `<div class="knowledge-module-progress">
+          <p>${!unlocked ? lockedDetail : module?.description ?? (exam.bank.size + ' questions' + (complete ? ' · Complete' : ''))}</p>
+          ${module && unlocked ? `<div class="knowledge-module-progress">
             <span>${remainingLabel(entry)}</span>
             <strong>${percentComplete(done, total)}%</strong>
           </div>
           <progress class="meter" aria-label="${title} progress" value="${done}" max="${total}"></progress>` : ''}
-        </div>
-      </a>
+        </div>`;
+    return `<li class="knowledge-stop" data-module="${module?.id ?? 'mock-exam'}" style="--stop-position:${position}%">
+      ${trail}
+      ${unlocked ? `<a ${attrs} ${next ? 'aria-current="step"' : ''} href="${href}">${content}</a>` : `<div ${attrs}>${content}</div>`}
     </li>`;
   }).join('');
 
@@ -179,10 +177,10 @@ export function dashboardMarkup(progress, now = new Date()) {
       ${renderContinue(progress.current)}
       ${renderStreak(now, studied)}
       ${studyScheduleMarkup(now, future, starter, studied)}
-      ${renderUpcoming(future)}
+      ${renderUpcoming(future, progress.entries)}
     </div>
     ${renderKnowledge(progress)}
-    ${flashcardsMarkup()}
+    ${flashcardsMarkup(progress.entries)}
   </div>`;
 }
 

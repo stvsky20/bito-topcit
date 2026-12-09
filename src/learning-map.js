@@ -20,14 +20,14 @@ export function trailStop(index, total) {
 
 const stepNames = { reviewer: 'Reviewer', flashcards: 'Flashcards', quiz: 'Quiz' };
 const stepIcons = { reviewer: reviewerIcon, flashcards: flashcardsIcon, quiz: quizIcon };
-const lockIcon = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2"/></svg>';
+export const lockIcon = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2"/></svg>';
 
 export function modulePathMarkup({ module, topics, next, total }) {
   const steps = topics.flatMap(({ steps }) => steps);
   const stops = steps.map((step, index) => {
-    const { kind, title, done, href, prerequisite, detail, lockedDetail } = step;
-    const locked = !done && prerequisite === false;
-    const state = done ? 'complete' : step === next ? 'next' : locked ? 'locked' : 'upcoming';
+    const { kind, title, done, href, unlocked, detail, lockedDetail } = step;
+    const locked = !unlocked;
+    const state = locked ? 'locked' : done ? 'complete' : step === next ? 'next' : 'upcoming';
     const { position, trail } = trailStop(index, total);
     const badge = state === 'next' ? 'Next' : state === 'complete' ? '✓' : locked ? lockIcon : '';
     const label = stepNames[kind];
@@ -40,7 +40,7 @@ export function modulePathMarkup({ module, topics, next, total }) {
     <div class="knowledge-stop-copy">
       ${kind === 'reviewer' ? `<p class="eyebrow module-number">${label}</p>` : ''}
       <h3>${kind === 'reviewer' ? title : `${label}<span class="sr-only"> for ${title}</span>`}</h3>
-      <p>${done ? 'Complete' : locked ? lockedDetail : detail}</p>
+      <p>${locked ? lockedDetail : done ? 'Complete' : detail}</p>
     </div>`;
     const attrs = `class="knowledge-stop-link" data-knowledge-state="${state}"`;
     return `<li class="knowledge-stop" data-step-kind="${kind}" style="--stop-position:${position}%">

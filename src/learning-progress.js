@@ -6,7 +6,7 @@ export function percentComplete(done, total) {
   return Math.round(done * 100 / total);
 }
 
-export function topicProgress(module, lesson, completed, reviewed, last = {}) {
+function topicProgress(module, lesson, completed, reviewed, last) {
   const quizDone = completed.has(lesson.id);
   const reviewerDone = quizDone || reviewed.has(lesson.id) || reviewed.has(module.id);
   const deck = topicFlashcardDecks.get(lesson.id);
@@ -15,37 +15,54 @@ export function topicProgress(module, lesson, completed, reviewed, last = {}) {
 
   return [
     { kind: 'reviewer', title: lesson.title, action: last.reviewer === lesson.id ? 'Continue reviewer' : 'Read reviewer',
-      href: '#reviewer/' + lesson.id, done: reviewerDone, detail: 'Read the topic and try its checkpoints' },
+      href: '#reviewer/' + lesson.id, done: reviewerDone, detail: 'Read the topic and try its checkpoints',
+      lockedDetail: 'Finish the previous topic’s quiz to unlock.' },
     { kind: 'flashcards', title: lesson.title, action: last.flashcards === lesson.id ? 'Continue flashcards' : 'Study flashcards',
-      href: flashcardLink(deck), done: cardsDone, prerequisite: reviewerDone, lockedDetail: 'Finish this reviewer to unlock',
+      href: flashcardLink(deck), done: cardsDone, lockedDetail: 'Finish this reviewer to unlock.',
       detail: rated + ' of ' + deck.cards.length + ' cards reviewed' },
     { kind: 'quiz', title: lesson.title, action: 'Take quiz', href: '#lesson/' + lesson.id, done: quizDone,
-      prerequisite: reviewerDone && cardsDone, lockedDetail: reviewerDone ? 'Review all cards to unlock' : 'Finish the reviewer and flashcards to unlock',
+      lockedDetail: 'Review all flashcards for this topic to unlock.',
       detail: lesson.questions.length + ' questions' },
   ];
 }
 
-export function moduleProgress(module, completed, reviewed, last = {}) {
+function moduleProgress(module, completed, reviewed, last, unlocked, lockedDetail) {
   const topics = module.lessons.map((lesson) => ({ lesson, steps: topicProgress(module, lesson, completed, reviewed, last) }));
   const steps = topics.flatMap((topic) => topic.steps);
-  const recent = topics.find(({ lesson }) => [last.reviewer, last.flashcards, last.quiz].includes(lesson.id));
-  const next = recent?.steps.find(({ done }) => !done) ?? steps.find(({ done }) => !done);
-  return { module, topics, total: steps.length, done: steps.filter(({ done }) => done).length, next };
+  let canOpen = unlocked;
+  for (const { steps: topicSteps } of topics) {
+    const topicUnlocked = canOpen;
+    for (const step of topicSteps) {
+      step.unlocked = canOpen;
+      if (!unlocked) step.lockedDetail = lockedDetail;
+      else if (!topicUnlocked) step.lockedDetail = 'Finish the previous topic’s quiz to unlock.';
+      canOpen = canOpen && step.done;
+    }
+  }
+  const next = steps.find((step) => step.unlocked && !step.done);
+  return { module, topics, unlocked, lockedDetail, total: steps.length, done: steps.filter(({ done }) => done).length, next };
 }
 
-export function learningProgress(completed, reviewed, last) {
-  const moduleEntries = modules.map((module) => moduleProgress(module, completed, reviewed, last));
+export function learningProgress(completed, reviewed, last = {}) {
   const examsByStop = new Map(mockExams.map((exam) => [exam.modules.at(-1).id, exam]));
-  const entries = moduleEntries.flatMap((entry) => {
-    const exam = examsByStop.get(entry.module.id);
-    if (!exam) return [entry];
+  const entries = [];
+  let unlocked = true;
+  let lockedDetail = '';
+  for (const module of modules) {
+    const entry = moduleProgress(module, completed, reviewed, last, unlocked, lockedDetail);
+    entries.push(entry);
+    unlocked = entry.unlocked && entry.done === entry.total;
+    lockedDetail = `Finish Module ${module.number} to unlock.`;
+
+    const exam = examsByStop.get(module.id);
+    if (!exam) continue;
     const done = Number(mockExamComplete(exam));
-    const next = done ? null : { title: exam.title, href: mockExamLink(exam), action: 'Open mock test' };
-    return [entry, { exam, total: 1, done, next }];
-  });
-  const recent = moduleEntries.find(({ module }) => module.id === last.reviewer
-    || module.lessons.some(({ id }) => [last.reviewer, last.flashcards, last.quiz].includes(id)));
-  const current = recent?.next ? recent : entries.find(({ next }) => next);
+    const next = unlocked && !done ? { title: exam.title, href: mockExamLink(exam), action: 'Open mock test' } : null;
+    entries.push({ exam, unlocked, lockedDetail, total: 1, done, next });
+    unlocked = unlocked && Boolean(done);
+    lockedDetail = `Submit ${exam.title} to unlock.`;
+  }
+  const current = entries.find(({ next }) => next);
   const total = entries.reduce((sum, entry) => sum + entry.total, 0);
   const done = entries.reduce((sum, entry) => sum + entry.done, 0);
   return { entries, current, total, done };

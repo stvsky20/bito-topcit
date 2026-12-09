@@ -131,6 +131,9 @@
   font-weight: 800;
 }
 .flash-deck-marked:hover { text-decoration: underline; }
+.flash-deck-scope { flex-basis: 100%; color: var(--bito-muted); font-size: .85rem; font-weight: 800; }
+.flash-deck-locked { padding: 12px 14px; color: var(--bito-muted); font-size: .85rem; }
+.flash-deck[data-locked] .data-cartridge { filter: saturate(.18); opacity: .74; }
 
 @media (max-width: 650px) {
   .flash-deck-list { grid-template-columns: 1fr; gap: 11px; }

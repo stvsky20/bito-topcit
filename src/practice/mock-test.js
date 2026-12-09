@@ -16,8 +16,10 @@ function scoresFor({ modules, bank }, { order, answers }) {
   return [...rows.values()].filter((row) => row.total > 0);
 }
 
-export function connectMockTest(main, show) {
+export function connectMockTest(main, show, getCourseProgress) {
   let exam;
+  let course;
+  let entry;
   let phase;
   let attempt;
   let scheduled;
@@ -26,11 +28,11 @@ export function connectMockTest(main, show) {
 
   function render(focus = true) {
     const { bank, title } = exam;
-    const screen = phase === 'setup' ? setupView({ exam, attempt, scheduled, notice })
+    const screen = phase === 'setup' ? setupView({ exam, attempt, scheduled, notice, course, entry })
       : phase === 'restart' ? restartView()
       : phase === 'question' ? questionView(bank.get(attempt.order[attempt.index]).item, attempt.index, attempt.answers, attempt.flags)
       : phase === 'checklist' ? checklistView(attempt.answers, attempt.flags, attempt.index)
-      : phase === 'results' ? resultsView(scoresFor(exam, attempt), attempt.answers)
+      : phase === 'results' ? resultsView(scoresFor(exam, attempt), attempt.answers, course.current?.next)
       : answerReviewView(bank.get(attempt.order[reviewIndex]), reviewIndex, attempt.answers);
     show(screen, { focus, setup: phase === 'setup', title });
   }
@@ -63,10 +65,11 @@ export function connectMockTest(main, show) {
   }
 
   function submit() {
-    if (attempt.submitted || !persist({ ...attempt, submitted: true })) return;
-    if (attempt.answers.some((answer) => answer !== null)) recordStudyDay();
+    if (attempt.submitted || !attempt.answers.some((answer) => answer !== null) || !persist({ ...attempt, submitted: true })) return;
+    recordStudyDay();
     if (attempt.scheduleId) completeScheduledMockTest(attempt.scheduleId);
     phase = 'results';
+    course = getCourseProgress();
     render();
   }
 
@@ -95,6 +98,7 @@ export function connectMockTest(main, show) {
   });
 
   main.addEventListener('click', ({ target }) => {
+    if (!entry?.unlocked) return;
     const jump = target.closest('.mock-page [data-question-jump]');
     if (jump && (phase === 'question' || phase === 'checklist')) {
       moveTo(Number(jump.dataset.questionJump));
@@ -130,7 +134,9 @@ export function connectMockTest(main, show) {
     open(id, focus) {
       scheduled = id ? readStudyPlan().sessions.find((entry) => isMockTest(entry) && entry.id === id) : undefined;
       exam = getMockExam(scheduled ? scheduled.examId : id) ?? finalMockExam;
-      attempt = readMockAttempt(exam);
+      course = getCourseProgress();
+      entry = course.entries.find((item) => item.exam === exam);
+      attempt = entry.unlocked ? readMockAttempt(exam) : null;
       phase = 'setup';
       notice = scheduled && attempt && !attempt.submitted && attempt.scheduleId !== scheduled.id
         ? 'The saved attempt is separate from this booking. Start a new test to use this scheduled slot.'

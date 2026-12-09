@@ -13,8 +13,8 @@ import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { connectDashboardNavigation } from './dashboard-navigation.js';
 import { connectStudyCalendar } from './study-calendar.js';
 import { completeReviewer, completedReviewers, lastLearningActivity, recordStudyDay, rememberFlashcards, rememberLesson, rememberReviewer } from './study-plan.js';
-import { learningProgress, moduleProgress, percentComplete, remainingLabel, topicProgress } from './learning-progress.js';
-import { modulePathMarkup } from './learning-map.js';
+import { learningProgress, percentComplete, remainingLabel } from './learning-progress.js';
+import { lockIcon, modulePathMarkup } from './learning-map.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
@@ -23,7 +23,7 @@ import { connectMockTest } from './practice/mock-test.js';
 import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
 import { reviewerMarkup } from './reviewer/view.js';
 import { topicReviewer } from './reviewer/topics.js';
-import { flashcardDecks, flashcardLink, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating, topicFlashcardDecks, tossFlashcard } from './flashcards.js';
+import { flashcardDecks, flashcardLink, flashcardLock, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating, topicFlashcardDecks, tossFlashcard } from './flashcards.js';
 import { loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
 import { isCurrentProgressStorageKey, readProgressValue, writeProgressValue } from './progress-storage.js';
 
@@ -63,6 +63,18 @@ function isUnlocked(module, lesson) {
 
 function moduleLink(module) {
   return '#module/' + module.id;
+}
+
+function courseProgress() {
+  return learningProgress(completed, completedReviewers(), lastLearningActivity());
+}
+
+function moduleEntry(course, module) {
+  return course.entries.find((entry) => entry.module === module);
+}
+
+function topicSteps(entry, lesson) {
+  return entry.topics.find((topic) => topic.lesson === lesson).steps;
 }
 
 function reviewerTarget(id) {
@@ -113,7 +125,7 @@ function selectDashboardLink(section, current = 'page') {
 
 function renderDashboard(section, focus, scrollToSection) {
   if (!dashboardNavigation || !focus) {
-    const progress = learningProgress(completed, completedReviewers(), lastLearningActivity());
+    const progress = courseProgress();
     renderScreen(dashboardMarkup(progress), { focus: false });
     dashboardNavigation = connectDashboardNavigation(main.querySelector('.dashboard'), rail,
       (active) => selectDashboardLink(active, 'location'));
@@ -150,7 +162,7 @@ function renderReview(focus = true) {
   const { deck } = review;
   const showResult = !review.setup && review.index === review.cards.length;
   const quizReady = showResult && deck.lesson
-    && topicProgress(deck.module, deck.lesson, completed, completedReviewers())[2].prerequisite;
+    && topicSteps(moduleEntry(courseProgress(), deck.module), deck.lesson)[2].unlocked;
   const markup = review.setup ? reviewChoiceMarkup(review)
     : showResult ? reviewResultMarkup(review, quizReady) : reviewMarkup(review);
   renderScreen(markup, { focus, title: 'Flashcards · ' + (deck.lesson?.title ?? deck.module.title) });
@@ -231,8 +243,8 @@ function handleReview(action, pointer) {
   });
 }
 
-function renderModule(module, focus) {
-  const progress = moduleProgress(module, completed, completedReviewers(), lastLearningActivity());
+function renderModule(progress, focus) {
+  const { module } = progress;
   renderScreen(`
     <section class="path" aria-labelledby="screen-heading">
       <a class="back-link" href="#knowledge-zone">${navigationArrow('left')} All modules</a>
@@ -243,6 +255,19 @@ function renderModule(module, focus) {
       </div>
       ${modulePathMarkup(progress)}
     </section>`, { focus, module });
+}
+
+function renderCourseLock(title, reason, course, focus) {
+  renderScreen(`<section class="course-lock dash-panel" aria-labelledby="screen-heading">
+    <p class="eyebrow">${lockIcon} Locked</p>
+    <h1 id="screen-heading" tabindex="-1">${title}</h1>
+    <p>${reason}</p>
+    <div class="mode-actions">
+      <a class="button primary" href="${course.current?.next.href ?? '#knowledge-zone'}">Continue course</a>
+      <a class="button secondary" href="#knowledge-zone">Course map</a>
+    </div>
+  </section>`, { focus, title });
+  selectDashboardLink('knowledge-zone', 'location');
 }
 
 function lessonContext() {
@@ -372,7 +397,7 @@ function advanceQuiz() {
   const unanswered = next === -1 ? attempt.answers.indexOf(null) : next;
   if (unanswered === -1) {
     recordCompletion(attempt.lesson.id);
-    renderScreen(quizResultMarkup(attempt), { module: attempt.module });
+    renderScreen(quizResultMarkup(attempt, courseProgress().current?.next), { module: attempt.module });
     return;
   }
   showQuizQuestion(unanswered);
@@ -388,14 +413,20 @@ function renderRoute(focus = true, scrollToSection = focus) {
   if (fragment === 'reviewer') {
     const { module, lesson } = reviewerTarget(id);
     if (module) {
-      const reviewed = completedReviewers();
-      const [reviewer, cards] = lesson ? topicProgress(module, lesson, completed, reviewed) : [];
-      const finished = reviewer?.done ?? reviewed.has(id);
+      const course = courseProgress();
+      const entry = moduleEntry(course, module);
+      if (!entry.unlocked) return renderCourseLock(module.title, entry.lockedDetail, course, focus);
+      if (!lesson) {
+        history.replaceState(null, '', moduleLink(module));
+        return renderModule(entry, focus);
+      }
+      const [reviewer, cards] = topicSteps(entry, lesson);
+      const title = lesson.title + ' reviewer';
+      if (!reviewer.unlocked) return renderCourseLock(title, reviewer.lockedDetail, course, focus);
+      const finished = reviewer.done;
       if (!finished) rememberReviewer(id);
-      const finishLabel = cards?.done ? 'Finish review and take quiz' : 'Finish review and study flashcards';
-      renderScreen(reviewerMarkup(module, finished, lesson, lesson ? finishLabel : undefined), {
-        focus, module, title: (lesson?.title ?? module.title) + ' reviewer',
-      });
+      const finishLabel = cards.done ? 'Finish review and take quiz' : 'Finish review and study flashcards';
+      renderScreen(reviewerMarkup(module, finished, lesson, finishLabel), { focus, module, title });
       if (detail) jumpToReviewerSection(main, detail);
       return;
     }
@@ -410,14 +441,9 @@ function renderRoute(focus = true, scrollToSection = focus) {
     const topicDeck = topicFlashcardDecks.get(detail);
     const deck = topicDeck?.module.id === id ? topicDeck : flashcardDecks.find(({ module }) => module.id === id);
     if (deck) {
-      if (deck.lesson) {
-        const [reviewer, cards] = topicProgress(deck.module, deck.lesson, completed, completedReviewers());
-        if (!cards.done && !cards.prerequisite) {
-          history.replaceState(null, '', reviewer.href);
-          renderRoute(focus);
-          return;
-        }
-      }
+      const course = courseProgress();
+      const lockedDetail = flashcardLock(moduleEntry(course, deck.module), deck);
+      if (lockedDetail) return renderCourseLock((deck.lesson?.title ?? deck.module.title) + ' flashcards', lockedDetail, course, focus);
       const [choice, end] = deck.lesson ? [mode, tail] : [detail, mode];
       openReview(deck, choice === 'marked' ? 'marked' : 'all', { focus, resume: choice === 'resume' || end === 'resume' });
     } else {
@@ -430,13 +456,13 @@ function renderRoute(focus = true, scrollToSection = focus) {
   if (fragment === 'lesson') {
     const target = lessonById.get(id);
     if (target) {
+      const course = courseProgress();
+      const entry = moduleEntry(course, target.module);
       if (target.lesson.questions) {
-        const [reviewer, cards, quiz] = topicProgress(target.module, target.lesson, completed, completedReviewers());
-        if (!quiz.done && !quiz.prerequisite) {
-          history.replaceState(null, '', reviewer.done ? cards.href : reviewer.href);
-          renderRoute(focus);
-          return;
-        }
+        const quiz = topicSteps(entry, target.lesson)[2];
+        if (!quiz.unlocked) return renderCourseLock(target.lesson.title + ' quiz', quiz.lockedDetail, course, focus);
+      } else if (!entry.unlocked || entry.done < entry.total) {
+        return renderCourseLock(target.lesson.title, entry.unlocked ? 'Finish this module to unlock this extra exercise.' : entry.lockedDetail, course, focus);
       }
       if (isUnlocked(target.module, target.lesson)) {
         attempt = { module: target.module, lesson: target.lesson, hintOpen: false };
@@ -447,13 +473,17 @@ function renderRoute(focus = true, scrollToSection = focus) {
       }
 
       history.replaceState(null, '', moduleLink(target.module));
-      renderModule(target.module, focus);
+      renderModule(entry, focus);
       return;
     }
   }
 
   if (fragment === 'module' && moduleById.has(id)) {
-    renderModule(moduleById.get(id), focus);
+    const course = courseProgress();
+    const module = moduleById.get(id);
+    const entry = moduleEntry(course, module);
+    if (!entry.unlocked) return renderCourseLock(module.title, entry.lockedDetail, course, focus);
+    renderModule(entry, focus);
     return;
   }
 
@@ -555,14 +585,14 @@ connectStudyCalendar();
 const mockTest = connectMockTest(main, (markup, { focus, setup, title }) => {
   renderScreen(markup, { focus, title, module: setup ? undefined : { title } });
   selectDashboardLink('mock-test');
-});
+}, courseProgress);
 const stopReviewerLab = connectReviewer(main, (id) => {
   const { module, lesson } = reviewerTarget(id);
-  if (!module) return;
-  const reviewed = completedReviewers();
-  const [reviewer, cards, quiz] = lesson ? topicProgress(module, lesson, completed, reviewed) : [];
-  if (!(reviewer?.done ?? reviewed.has(id))) completeReviewer(id);
-  window.location.hash = reviewer && !reviewer.done ? (cards.done ? quiz.href : cards.href) : moduleLink(module);
+  if (!lesson) return;
+  const [reviewer, cards, quiz] = topicSteps(moduleEntry(courseProgress(), module), lesson);
+  if (!reviewer.unlocked) return;
+  if (!reviewer.done) completeReviewer(id);
+  window.location.hash = reviewer.done ? moduleLink(module) : (cards.done ? quiz.href : cards.href);
 }, (id) => {
   const { module, lesson } = reviewerTarget(id);
   return topicReviewer(module, lesson);

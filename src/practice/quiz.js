@@ -97,7 +97,7 @@ export function quizFeedbackMarkup(attempt) {
     </section>`;
 }
 
-export function quizResultMarkup({ module, lesson, answers }) {
+export function quizResultMarkup({ module, lesson, answers }, next) {
   const correct = lesson.questions.filter((item, index) => answers[index] === item.correct).length;
   const incorrect = lesson.questions.length - correct;
   return `
@@ -120,7 +120,8 @@ export function quizResultMarkup({ module, lesson, answers }) {
           </div>
         </div>
         <div class="screen-action mode-actions">
-          <a class="button primary" href="#module/${module.id}">Back to module path</a>
+          <a class="button primary" href="${next?.href ?? '#module/' + module.id}">${next ? 'Continue course' : 'Back to module path'}</a>
+          ${next ? `<a class="button secondary" href="#module/${module.id}">Module path</a>` : ''}
           <a class="button secondary" href="#flashcards/${module.id}/${lesson.id}">Review flashcards</a>
           <button class="button secondary" type="button" data-action="quiz-restart">Try again</button>
         </div>

@@ -4,7 +4,8 @@ import { escapeHtml } from '../join-example.js';
 import { dateFor } from '../study-plan.js';
 import { answerOptions, questionContent } from './quiz.js';
 import { solutionMaterial } from './material.js';
-import { mockExamLink, mockExams } from './mock-exams.js';
+import { mockExamLink } from './mock-exams.js';
+import { lockIcon } from '../learning-map.js';
 import { questionGrid, questionNavigator } from './question-nav.js';
 
 const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -25,7 +26,7 @@ function button(action, label, variant = 'secondary') {
   return `<button type="button" class="button ${variant}" data-mock-action="${action}">${label}</button>`;
 }
 
-export function setupView({ exam, attempt, scheduled, notice }) {
+export function setupView({ exam, attempt, scheduled, notice, course, entry }) {
   const total = exam.bank.size;
   const active = attempt && !attempt.submitted;
   const answered = active ? attempt.answers.filter((answer) => answer !== null).length : 0;
@@ -38,20 +39,23 @@ export function setupView({ exam, attempt, scheduled, notice }) {
       <div class="mock-intro-copy">
         <h1 id="screen-heading" tabindex="-1">${exam.title}</h1>
         <p class="mock-facts">${exam.coverage} · ${total} questions · Untimed</p>
-        <p>Skip and revisit questions as you go. See your score and explanations after you submit.</p>
+        ${entry.unlocked ? '<p>Skip and revisit questions as you go. See your score and explanations after you submit.</p>'
+          : `<p class="mock-lock-note">${lockIcon} ${entry.lockedDetail}</p>`}
         ${when}
         ${active ? `<div class="activity-summary" data-tone="exam">
           ${progressRing(answered, total)}
           <p>Saved attempt · ${answered} of ${total} answered</p>
         </div>` : ''}
         ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
-        ${actions(started + `<button class="button secondary" type="button" id="mock-plan-button" data-open-planner="mock-test" data-exam-id="${exam.id}">Schedule this test</button>`)}
+        ${actions((entry.unlocked ? started : `<a class="button primary" href="${course.current.next.href}">Continue course</a>`)
+          + `<button class="button secondary" type="button" id="mock-plan-button" data-open-planner="mock-test" data-exam-id="${exam.id}">Schedule this test</button>`)}
       </div>
       <div class="mock-hero-art">${mockTestIcon}</div>
     </div>
     <nav class="mock-exam-options" aria-label="Mock tests">
-      ${mockExams.filter((option) => option !== exam).map((option) =>
-        `<a class="button secondary" href="${mockExamLink(option)}">${option.title} · ${option.coverage}</a>`).join('')}
+      ${course.entries.filter((item) => item.exam && item !== entry).map((item) => item.unlocked
+        ? `<a class="button secondary" href="${mockExamLink(item.exam)}">${item.exam.title} · ${item.exam.coverage}</a>`
+        : `<span class="button mock-exam-locked">${lockIcon} ${item.exam.title}</span>`).join('')}
     </nav>
   </section>`;
 }
@@ -104,13 +108,14 @@ export function checklistView(answers, flags, current) {
       ${progressRing(answered, total)}
       <p>${answered} of ${total} answered</p>
     </div>
-    ${unanswered ? `<p class="review-notice">${unanswered === 1 ? '1 unanswered question counts' : unanswered + ' unanswered questions count'} as incorrect.</p>` : ''}
+    ${!answered ? '<p class="review-notice">Answer at least one question to submit.</p>'
+      : unanswered ? `<p class="review-notice">${unanswered === 1 ? '1 unanswered question counts' : unanswered + ' unanswered questions count'} as incorrect.</p>` : ''}
     ${questionGrid(answers, flags, current)}
-    ${actions(button('submit', 'Submit mock test', 'primary') + button('continue', 'Back to test'))}
+    ${actions(`<button type="button" class="button primary" data-mock-action="submit"${answered ? '' : ' disabled'}>Submit mock test</button>` + button('continue', 'Back to test'))}
   </section>`;
 }
 
-export function resultsView(rows, answers) {
+export function resultsView(rows, answers, next) {
   const total = answers.length;
   const correct = rows.reduce((count, row) => count + row.correct, 0);
   const unanswered = answers.filter((answer) => answer === null).length;
@@ -129,7 +134,9 @@ export function resultsView(rows, answers) {
         </li>`).join('')}
       </ul>
     </section>
-    ${actions(button('review', 'Review answers', 'primary') + '<a class="button secondary" href="#home">Back to dashboard</a>')}
+    ${actions((next ? `<a class="button primary" href="${next.href}">Continue course</a>` : '')
+      + button('review', 'Review answers', next ? 'secondary' : 'primary')
+      + '<a class="button secondary" href="#knowledge-zone">Course map</a>')}
   </section>`;
 }
 
