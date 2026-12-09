@@ -9,7 +9,8 @@ import './account.css';
 import { connectAccount } from './account.js';
 import { activityProgress, connectActivityProgress } from './activity-progress.js';
 import { cartridge, illustration, navigationArrow } from './artwork.js';
-import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
+import { dashboardMarkup } from './dashboard.js';
+import { connectStudyPlanner } from './study-planner.js';
 import { connectDashboardNavigation } from './dashboard-navigation.js';
 import { connectStudyCalendar, showStudyMonth } from './study-calendar.js';
 import { completeReviewer, completedReviewers, lastLearningActivity, recordStudyDay, rememberFlashcards, rememberLesson, rememberReviewer } from './study-plan.js';
@@ -579,7 +580,7 @@ window.addEventListener('storage', ({ key }) => {
 });
 
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
-connectStudyPlanner(() => renderRoute(false));
+connectStudyPlanner(courseProgress, () => renderRoute(false));
 connectStudyCalendar();
 const mockTest = connectMockTest(main, (markup, { focus, setup, title }) => {
   renderScreen(markup, { focus, title, module: setup ? undefined : { title } });

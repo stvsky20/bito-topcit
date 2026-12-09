@@ -8,12 +8,39 @@ export const studyKeys = {
   resume: 'bito.topcit.resume-lesson',
   reviews: 'bito.topcit.completed-reviewers',
 };
-const subjectIds = new Set(subjects.map(({ id }) => id));
+const subjectById = new Map(subjects.map((module) => [module.id, module]));
 const reviewerIds = new Set(subjects.flatMap(({ id, lessons }) => [id, ...lessons.map((lesson) => lesson.id)]));
 export const mockTestKind = 'mock-test';
 
 export function isMockTest(session) {
   return session.kind === mockTestKind;
+}
+
+export const studyStepLabels = { reviewer: 'Reviewer', flashcards: 'Flashcards', quiz: 'Quiz' };
+
+function studySteps(module, keys) {
+  return module.lessons.flatMap((lesson) => Object.entries(studyStepLabels)
+    .map(([kind, label]) => ({ key: kind + '/' + lesson.id, title: lesson.title, label })))
+    .filter(({ key }) => keys.includes(key));
+}
+
+export function describeStudySession(session) {
+  if (isMockTest(session)) {
+    const exam = getMockExam(session.examId ?? 'final');
+    return { title: exam.title, steps: [] };
+  }
+  const module = subjectById.get(session.subject);
+  return { title: module.title, steps: studySteps(module, Array.isArray(session.steps) ? session.steps : []) };
+}
+
+const timeLabel = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' });
+
+export function sessionTime({ date, time }) {
+  return timeLabel.format(new Date(date + 'T' + time));
+}
+
+export function sessionSlot({ date, time }) {
+  return date + 'T' + time;
 }
 
 export function dayKey(date = new Date()) {
@@ -41,15 +68,19 @@ function validTime(time) {
 export function upcoming(sessions, now = new Date()) {
   const minute = [now.getHours(), now.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':');
   const threshold = dayKey(now) + 'T' + minute;
-  return sessions.filter(({ date, time }) => date + 'T' + time >= threshold)
-    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  return sessions.filter((session) => sessionSlot(session) >= threshold)
+    .sort((a, b) => sessionSlot(a).localeCompare(sessionSlot(b)));
+}
+
+export function canBookSession(session) {
+  return validDay(session.date) && validTime(session.time) && upcoming([session]).length > 0;
 }
 
 export function readStudyPlan() {
   const saved = read(studyKeys.plan);
   return {
     sessions: Array.isArray(saved) ? saved.filter((session) => session && typeof session.id === 'string' && /^[\w-]{1,100}$/.test(session.id)
-      && (isMockTest(session) ? (!session.examId || getMockExam(session.examId)) : (!session.kind && subjectIds.has(session.subject)))
+      && (isMockTest(session) ? (!session.examId || getMockExam(session.examId)) : (!session.kind && subjectById.has(session.subject)))
       && validDay(session.date) && validTime(session.time)) : [],
   };
 }

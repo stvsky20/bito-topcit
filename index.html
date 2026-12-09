@@ -123,21 +123,22 @@
           <button class="button secondary" type="button" data-plan-close>Close</button>
         </div>
         <form id="study-form" class="planner-form">
-          <label>Activity <select name="activity">
-            <option value="study">Study session</option>
-            <option value="mock-test">Mock test</option>
-          </select></label>
-          <label data-planner-subject>Subject <select name="subject" required></select></label>
-          <label data-planner-exam hidden>Mock test <select name="exam" disabled required></select></label>
+          <section class="planner-suggestion" data-planner-suggestion aria-labelledby="planner-suggestion-heading">
+            <p class="eyebrow">Suggested next</p>
+            <h3 id="planner-suggestion-heading"></h3>
+            <label data-planner-scope>How much to study <select name="count"></select></label>
+            <ol aria-label="Activities in this session"></ol>
+          </section>
           <label>Date <input type="date" name="date" required></label>
           <label>Time <input type="time" name="time" required></label>
+          <p class="dashboard-muted planner-hint" data-planner-hint aria-live="polite"></p>
           <button class="button primary" type="submit">Add session</button>
+          <p id="planner-status" role="status" tabindex="-1"></p>
         </form>
         <section class="planner-sessions" aria-labelledby="planner-sessions-heading">
           <h3 id="planner-sessions-heading">Scheduled activities</h3>
           <ul id="planner-sessions"></ul>
         </section>
-        <p class="sr-only" id="planner-status" role="status"></p>
       </div>
     </dialog>
     <script type="module" src="/src/app.js"></script>

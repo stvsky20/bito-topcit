@@ -428,6 +428,36 @@
   font-variant-numeric: tabular-nums;
 }
 
+.calendar-day > button.calendar-date { width: 100%; border-radius: 999px; }
+.calendar-day > button.calendar-date:is(:hover, [aria-expanded="true"]) .calendar-number {
+  outline: 2px solid var(--bito-purple-edge);
+  outline-offset: 2px;
+}
+
+.calendar-preview {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 100%;
+  inset-inline-start: calc(var(--calendar-column) * -100% + 4px);
+  width: calc(700% - 8px);
+  max-height: min(250px, 45dvh);
+  overflow: auto;
+  padding: 12px;
+  border: 2px solid var(--bito-border);
+  border-radius: 14px;
+  background: var(--bito-white);
+  box-shadow: 0 8px 20px rgb(37 22 56 / 14%);
+  color: var(--bito-ink);
+  font-size: .875rem;
+}
+
+.calendar-preview h4 { font: 900 1rem/1.2 var(--bito-display); }
+.calendar-preview-sessions > li { padding-block: 6px; border-top: 1px solid var(--bito-border); }
+.calendar-preview-sessions > li:first-child { margin-top: 6px; }
+.calendar-preview-sessions > li[data-exam="true"] > strong { color: var(--bito-exam-ink); }
+.calendar-preview-sessions > li > span { display: block; color: var(--bito-muted); }
+.calendar-preview ol { list-style: decimal inside; padding-top: 4px; }
+
 .calendar-number {
   display: grid;
   width: 29px;
@@ -469,8 +499,7 @@
 
 .calendar-key-studied,
 .calendar-key-planned,
-.calendar-key-mock,
-.calendar-key-both {
+.calendar-key-mock {
   display: block;
   height: 13px;
   border-radius: 999px;
@@ -499,13 +528,10 @@
   box-shadow: inset 0 -3px var(--bito-exam-ink);
   color: var(--bito-white);
 }
-.calendar-day[data-planned="true"][data-mock="true"] .calendar-number,
-.calendar-key-both {
+.calendar-day[data-planned="true"][data-mock="true"] .calendar-number {
   background: linear-gradient(90deg, var(--bito-purple) 50%, var(--bito-exam) 50%);
   box-shadow: inset 0 -2px rgb(0 0 0 / 18%);
 }
-.calendar-key-both { width: 13px; }
-
 .calendar-day[data-mock="true"] .calendar-date[aria-current="date"] .calendar-number {
   outline: 2px solid var(--bito-exam-ink);
   outline-offset: 2px;
@@ -841,9 +867,20 @@ a.knowledge-stop-link:hover .knowledge-stop-copy {
   font-weight: 800;
 }
 
-.planner-form label:first-child,
-.planner-form :is([data-planner-subject], [data-planner-exam]),
-.planner-form .primary { grid-column: 1 / -1; }
+.planner-form > :is(.planner-suggestion, .planner-hint, .primary, [role="status"]) { grid-column: 1 / -1; }
+.planner-suggestion {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+  border: 2px solid var(--bito-border);
+  border-radius: 15px;
+  background: var(--bito-lavender);
+}
+.planner-suggestion h3 { font: 900 1.2rem/1.15 var(--bito-display); }
+.planner-suggestion ol { padding-inline-start: 1.35rem; list-style: decimal; font-size: .875rem; }
+.planner-suggestion li + li { margin-top: 3px; }
+#planner-status { color: var(--bito-green-edge); font-size: .875rem; font-weight: 800; }
+#planner-status:empty { display: none; }
 
 .planner-form input,
 .planner-form select {
@@ -863,7 +900,6 @@ a.knowledge-stop-link:hover .knowledge-stop-copy {
 .planner-sessions li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--bito-border); padding: 7px 0; }
 .planner-sessions li > span { display: grid; color: var(--bito-muted); font-size: .875rem; }
 .planner-sessions strong { color: var(--bito-ink); }
-.planner-sessions .planner-mock strong { color: var(--bito-exam-ink); }
 
 @media (max-width: 1130px) {
   :root { --rail-width: 194px; }

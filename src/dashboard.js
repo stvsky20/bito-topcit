@@ -1,23 +1,15 @@
 import streakArt from './assets/streak.svg?raw';
 import { animatedWelcome, cartridge, illustration, mockTestIcon, navigationArrow } from './artwork.js';
-import { subjects } from './lessons.js';
-import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
-import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
+import { dateFor, dayKey, describeStudySession, isMockTest, offsetDay, readStudyPlan, sessionTime, streakLength, studyDays, upcoming } from './study-plan.js';
+import { studyScheduleMarkup } from './study-calendar.js';
 import { percentComplete, remainingLabel } from './learning-progress.js';
 import { lockIcon, trailStop } from './learning-map.js';
 import { flashcardsMarkup } from './flashcards.js';
-import { finalMockExam, getMockExam, mockExamLink, mockExams, readMockAttempt } from './practice/mock-exams.js';
+import { finalMockExam, getMockExam, mockExamLink, readMockAttempt } from './practice/mock-exams.js';
 
-const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
 const month = new Intl.DateTimeFormat('en', { month: 'short' });
-const shortDate = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
 const fullDate = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'long', day: 'numeric' });
-const timeLabel = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' });
-
-function sessionTime({ date, time }) {
-  return timeLabel.format(new Date(date + 'T' + time));
-}
 
 function renderContinue(current) {
   const { module, exam, next, total, done, started } = current ?? {};
@@ -71,9 +63,10 @@ function renderUpcoming(sessions, entries) {
         ? `<a class="upcoming-item upcoming-mock" href="#mock-test/${session.id}">${content}${navigationArrow()}</a>`
         : `<div class="upcoming-item upcoming-mock">${content}${lockIcon}</div>`}</li>`;
     }
+    const { title, steps } = describeStudySession(session);
     return `<li class="upcoming-item">
       ${dateChip}
-      <div><strong>${subjectById.get(session.subject).title}</strong>${when}</div>
+      <div><strong>${title}</strong>${when}${steps.length ? `<p>${steps.length === 1 ? steps[0].label + ' · ' + steps[0].title : steps.length + ' steps'}</p>` : ''}</div>
     </li>`;
   }).join('');
   return `<section class="dash-panel upcoming-card" aria-labelledby="upcoming-heading">
@@ -185,120 +178,10 @@ export function dashboardMarkup(progress, now = new Date()) {
     <div class="dashboard-grid">
       ${renderContinue(progress.current)}
       ${renderStreak(now, studied)}
-      ${studyScheduleMarkup(now, future, studied)}
+      ${studyScheduleMarkup(now, sessions, studied)}
       ${renderUpcoming(future, progress.entries)}
     </div>
     ${renderKnowledge(progress)}
     ${flashcardsMarkup(progress.entries)}
   </div>`;
-}
-
-export function connectStudyPlanner(refresh) {
-  const dialog = document.querySelector('#planner');
-  const form = document.querySelector('#study-form');
-  const date = form.elements.namedItem('date');
-  const time = form.elements.namedItem('time');
-  const subject = form.elements.namedItem('subject');
-  const exam = form.elements.namedItem('exam');
-  const activity = form.elements.namedItem('activity');
-  const subjectField = form.querySelector('[data-planner-subject]');
-  const examField = form.querySelector('[data-planner-exam]');
-  const submit = form.querySelector('[type="submit"]');
-  const sessions = document.querySelector('#planner-sessions');
-  const status = document.querySelector('#planner-status');
-  let openerId;
-
-  subject.innerHTML = subjects.map(({ id, title }) => `<option value="${id}">${title}</option>`).join('');
-  exam.innerHTML = mockExams.map(({ id, title, coverage }) => `<option value="${id}">${title} · ${coverage}</option>`).join('');
-
-  function setActivity() {
-    const mock = activity.value === mockTestKind;
-    subjectField.hidden = mock;
-    subject.disabled = mock;
-    examField.hidden = !mock;
-    exam.disabled = !mock;
-    submit.textContent = mock ? 'Schedule mock test' : 'Add session';
-  }
-
-  function renderSessions() {
-    const plan = upcoming(readStudyPlan().sessions);
-    sessions.innerHTML = plan.length ? plan.map((session) => {
-      const mock = isMockTest(session);
-      const label = mock ? (getMockExam(session.examId) ?? finalMockExam).title : subjectById.get(session.subject).title;
-      const formattedDate = shortDate.format(dateFor(session.date));
-      const formattedTime = sessionTime(session);
-      return `<li${mock ? ' class="planner-mock"' : ''}>
-        <span><strong>${label}</strong><span>${formattedDate}, ${formattedTime}</span></span>
-        <button type="button" class="button secondary" data-remove-session="${session.id}"
-          aria-label="Remove ${label} on ${formattedDate} at ${formattedTime}">Remove</button>
-      </li>`;
-    }).join('') : '<li>No upcoming activities.</li>';
-  }
-
-  document.querySelector('#main').addEventListener('click', ({ target }) => {
-    const opener = target.closest('[data-open-planner]');
-    if (!opener) return;
-    openerId = opener.id;
-    form.reset();
-    activity.value = opener.dataset.openPlanner === mockTestKind ? mockTestKind : 'study';
-    exam.value = getMockExam(opener.dataset.examId)?.id ?? finalMockExam.id;
-    setActivity();
-    time.setCustomValidity('');
-    date.min = dayKey();
-    date.value = dayKey(suggestedStudyDate());
-    time.value = '19:00';
-    status.textContent = '';
-    renderSessions();
-    dialog.showModal();
-    document.querySelector('#planner-heading').focus();
-  });
-
-  activity.addEventListener('change', setActivity);
-  form.addEventListener('input', () => time.setCustomValidity(''));
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const plan = readStudyPlan().sessions;
-    const mock = activity.value === mockTestKind;
-    if (mock ? !getMockExam(exam.value) : !subjectById.has(subject.value)) return;
-    const id = globalThis.crypto?.randomUUID?.() ?? 'session-' + Date.now().toString(36);
-    const session = {
-      id, date: date.value, time: time.value,
-      ...(mock ? { kind: mockTestKind, examId: exam.value } : { subject: subject.value }),
-    };
-    if (!upcoming([session]).length) {
-      time.setCustomValidity('Choose a date and time in the future.');
-      time.reportValidity();
-      return;
-    }
-    const duplicate = plan.some((item) => item.date === session.date && item.time === session.time
-      && (mock ? isMockTest(item) : item.subject === session.subject));
-    if (duplicate) {
-      time.setCustomValidity(mock ? 'A mock test is already scheduled at this time.' : 'That subject is already scheduled at this time.');
-      time.reportValidity();
-      return;
-    }
-    saveStudyPlan([...plan, session]);
-    showStudyMonth(dateFor(session.date));
-    renderSessions();
-    refresh();
-    status.textContent = mock ? 'Mock test scheduled.' : 'Study session added.';
-  });
-
-  sessions.addEventListener('click', ({ target }) => {
-    const button = target.closest('[data-remove-session]');
-    if (!button) return;
-    const plan = readStudyPlan().sessions;
-    const removed = plan.find(({ id }) => id === button.dataset.removeSession);
-    if (!removed) return;
-    saveStudyPlan(plan.filter(({ id }) => id !== removed.id));
-    time.setCustomValidity('');
-    renderSessions();
-    refresh();
-    document.querySelector('#planner-sessions-heading').focus();
-    status.textContent = isMockTest(removed) ? 'Mock test removed.' : 'Study session removed.';
-  });
-
-  document.querySelector('[data-plan-close]').addEventListener('click', () => dialog.close());
-  document.querySelector('#planner-sessions-heading').tabIndex = -1;
-  dialog.addEventListener('close', () => document.getElementById(openerId)?.focus());
 }
