@@ -1,0 +1,81 @@
+.rail-account {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.header-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-trigger { gap: 8px; white-space: nowrap; }
+.account-dialog { max-width: 440px; }
+.profile-identity { display: flex; align-items: center; gap: 14px; overflow-wrap: anywhere; }
+.account-name { font: 900 1.25rem/1.2 var(--bito-display); }
+
+.profile-avatar {
+  display: inline-grid;
+  width: 28px;
+  aspect-ratio: 1;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bito-lavender);
+  color: var(--bito-purple-edge);
+  font-weight: 900;
+}
+
+.profile-identity .profile-avatar {
+  width: 56px;
+  border: 2px solid var(--bito-border);
+  border-bottom-width: 4px;
+  font-size: 1.3rem;
+}
+
+.sign-in-shell {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--bito-lavender);
+}
+
+.sign-in-card {
+  display: grid;
+  width: min(100%, 450px);
+  justify-items: center;
+  gap: 14px;
+  padding: clamp(22px, 6vw, 36px);
+  border: 2px solid var(--bito-border);
+  border-bottom-width: 5px;
+  border-radius: 24px;
+  background: var(--bito-white);
+  text-align: center;
+}
+
+.sign-in-card h1 { font: 900 clamp(1.85rem, 5vw, 2.4rem)/1.1 var(--bito-display); }
+.sign-in-card > p { max-width: 30ch; color: var(--bito-muted); }
+.sign-in-art { display: grid; place-items: center; }
+.sign-in-art .art { width: clamp(110px, 28vw, 152px); }
+.sign-in-card .button { margin-top: 8px; }
+.sign-in-card [data-sign-in-status]:empty { display: none; }
+
+@media (max-width: 760px) {
+  .rail-account { margin: 0; }
+
+  .rail-account .account-trigger {
+    position: absolute;
+    top: 5px;
+    right: 13px;
+  }
+
+  .header-account .header-context { display: none; }
+}
+
+@media (max-width: 440px) {
+  .site-header .header-inner,
+  .site-header .header-start { gap: 10px; }
+  .header-account .account-trigger { padding-inline: 10px; }
+}

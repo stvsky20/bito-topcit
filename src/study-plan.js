@@ -1,4 +1,5 @@
 import { subjects } from './lessons.js';
+import { readProgressValue as read, writeProgressValue as write } from './progress-storage.js';
 
 export const studyKeys = {
   plan: 'bito.topcit.study-plan',
@@ -11,25 +12,6 @@ export const mockTestKind = 'mock-test';
 
 export function isMockTest(session) {
   return session.kind === mockTestKind;
-}
-const fallback = new Map();
-
-function read(key) {
-  try {
-    const saved = localStorage.getItem(key);
-    return saved === null ? fallback.get(key) : JSON.parse(saved);
-  } catch {
-    return fallback.get(key);
-  }
-}
-
-function write(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    fallback.delete(key);
-  } catch {
-    fallback.set(key, value);
-  }
 }
 
 export function dayKey(date = new Date()) {

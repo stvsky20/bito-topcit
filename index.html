@@ -9,8 +9,8 @@
     <title>Bito · TOPCIT Review</title>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
+    <a class="skip-link" href="#main" hidden>Skip to content</a>
+    <header class="site-header" hidden>
       <div class="wrap header-inner">
         <div class="header-start">
           <a class="brand" href="#home" aria-label="Bito dashboard">bito</a>
@@ -18,7 +18,10 @@
             <a href="#knowledge-zone">Learn</a>
           </nav>
         </div>
-        <span id="header-context" class="header-context">TOPCIT review</span>
+        <div class="header-account">
+          <span id="header-context" class="header-context">TOPCIT review</span>
+          <button class="button secondary account-trigger" type="button" data-account-open aria-haspopup="dialog"><span class="profile-avatar" data-account-avatar aria-hidden="true"></span>Profile</button>
+        </div>
       </div>
     </header>
     <aside class="dashboard-rail" aria-label="Bito" hidden>
@@ -45,9 +48,44 @@
           Mock test
         </a>
       </nav>
-      <small class="app-version" id="app-version"></small>
+      <div class="rail-account">
+        <button class="button secondary account-trigger" type="button" data-account-open aria-haspopup="dialog"><span class="profile-avatar" data-account-avatar aria-hidden="true"></span>Profile</button>
+        <small class="app-version" id="app-version"></small>
+      </div>
     </aside>
-    <main class="wrap" id="main" tabindex="-1"></main>
+    <main class="sign-in-shell" id="sign-in-screen" aria-labelledby="sign-in-heading">
+      <div class="sign-in-card">
+        <span class="brand">bito</span>
+        <div class="sign-in-art" aria-hidden="true"></div>
+        <h1 id="sign-in-heading" tabindex="-1">Ready to study?</h1>
+        <p>Sign in to review for TOPCIT and pick up where you left off.</p>
+        <button class="button primary" type="button" data-sign-in hidden>Continue with Google</button>
+        <p class="dashboard-muted" data-sign-in-status role="status">Checking your session…</p>
+      </div>
+    </main>
+    <main class="wrap" id="main" tabindex="-1" hidden></main>
+    <dialog class="planner account-dialog" id="account-dialog" aria-labelledby="account-heading">
+      <div class="planner-inner">
+        <div class="planner-heading">
+          <h2 id="account-heading">Your profile</h2>
+          <form method="dialog"><button class="button secondary" type="submit">Close</button></form>
+        </div>
+        <div class="profile-identity">
+          <span class="profile-avatar" data-account-avatar aria-hidden="true"></span>
+          <div>
+            <p class="account-name" data-account-name></p>
+            <p class="dashboard-muted" data-account-email></p>
+          </div>
+        </div>
+        <p class="dashboard-muted" data-account-status role="status"></p>
+        <div class="mode-actions">
+          <button class="button primary" type="button" data-import-progress hidden>Import browser progress</button>
+          <button class="button secondary" type="button" data-retry-sync hidden>Retry sync</button>
+          <button class="button secondary" type="button" data-sign-out>Sign out</button>
+        </div>
+        <p class="dashboard-muted" data-import-help hidden>Import fills in progress saved on this browser for activities that are new to this account.</p>
+      </div>
+    </dialog>
     <dialog class="planner" id="planner" aria-labelledby="planner-heading">
       <div class="planner-inner">
         <div class="planner-heading">

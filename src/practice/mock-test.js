@@ -1,20 +1,18 @@
 import { updateActivityProgress } from '../activity-progress.js';
 import { shuffleCards } from '../flashcard-session.js';
 import { modules } from '../lessons.js';
+import { readProgressValue, writeProgressValue } from '../progress-storage.js';
 import { completeScheduledMockTest, isMockTest, readStudyPlan, recordStudyDay } from '../study-plan.js';
 import { answerReviewView, checklistView, questionView, restartView, resultsView, setupView } from './mock-test-view.js';
 import { updateQuestionNavigator } from './question-nav.js';
 
-export const mockTestKey = 'bito.topcit.mock-test';
+const mockTestKey = 'bito.topcit.mock-test';
 const bank = new Map(modules.flatMap((module) =>
   module.lessons.flatMap((quiz) => quiz.questions.map((item) => [item.id, { module, item }]))));
 const total = bank.size;
-let inMemory;
-
 function readAttempt() {
-  if (inMemory) return inMemory;
   try {
-    const saved = JSON.parse(localStorage.getItem(mockTestKey));
+    const saved = readProgressValue(mockTestKey);
     if (!saved || typeof saved.revision !== 'string'
       || !Array.isArray(saved.order) || saved.order.length !== total || new Set(saved.order).size !== total
       || !saved.order.every((id) => bank.has(id))
@@ -32,12 +30,7 @@ function readAttempt() {
 function saveAttempt(draft) {
   const revision = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
   const saved = { ...draft, revision };
-  try {
-    localStorage.setItem(mockTestKey, JSON.stringify(saved));
-    inMemory = undefined;
-  } catch {
-    inMemory = saved;
-  }
+  writeProgressValue(mockTestKey, saved);
   return saved;
 }
 

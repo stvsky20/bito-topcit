@@ -5,23 +5,28 @@ import './practice/practice.css';
 import './practice/mock-test.css';
 import './reviewer/styles.css';
 import './activity-progress.css';
+import './account.css';
+import { connectAccount } from './account.js';
 import { activityProgress, connectActivityProgress } from './activity-progress.js';
 import { cartridge, illustration, navigationArrow } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { connectStudyCalendar } from './study-calendar.js';
-import { completeReviewer, lastLearningActivity, recordStudyDay, rememberLesson, rememberReviewer, reviewedModules, studyKeys } from './study-plan.js';
+import { completeReviewer, lastLearningActivity, recordStudyDay, rememberLesson, rememberReviewer, reviewedModules } from './study-plan.js';
 import { learningProgress, moduleProgress, percentComplete, remainingLabel } from './learning-progress.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
 import { showCurrentQuestionTile, updateQuestionNavigator } from './practice/question-nav.js';
-import { connectMockTest, mockTestKey } from './practice/mock-test.js';
+import { connectMockTest } from './practice/mock-test.js';
 import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
 import { reviewerMarkup } from './reviewer/view.js';
-import { flashcardDecks, flashcardKey, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating, tossFlashcard } from './flashcards.js';
-import { flashcardSessionPrefix, loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
+import { flashcardDecks, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating, tossFlashcard } from './flashcards.js';
+import { loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
+import { isCurrentProgressStorageKey, readProgressValue, writeProgressValue } from './progress-storage.js';
 
 const main = document.querySelector('#main');
+const signInScreen = document.querySelector('#sign-in-screen');
+const skipLink = document.querySelector('.skip-link');
 const headerContext = document.querySelector('#header-context');
 const rail = document.querySelector('.dashboard-rail');
 const siteHeader = document.querySelector('.site-header');
@@ -30,28 +35,20 @@ const progressKey = 'bito.topcit.completed-lessons';
 const moduleById = new Map(modules.map((module) => [module.id, module]));
 const lessonById = new Map(modules.flatMap((module) =>
   [...module.lessons, ...(module.legacyLessons ?? [])].map((lesson) => [lesson.id, { module, lesson }])));
-let completed = readProgress();
+let completed;
 let attempt;
 let review;
 let disconnectActivityProgress;
 
 function readProgress() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(progressKey));
-    return new Set(Array.isArray(saved) ? saved.filter((id) => lessonById.has(id)) : []);
-  } catch {
-    return new Set();
-  }
+  const saved = readProgressValue(progressKey);
+  return new Set(Array.isArray(saved) ? saved.filter((id) => lessonById.has(id)) : []);
 }
 
 function recordCompletion(id) {
   recordStudyDay();
   completed = new Set([...readProgress(), ...completed, id]);
-  try {
-    localStorage.setItem(progressKey, JSON.stringify([...completed]));
-  } catch {
-    // Keep progress for the current visit if storage is restricted.
-  }
+  writeProgressValue(progressKey, [...completed]);
 }
 
 function isUnlocked(module, lesson) {
@@ -397,6 +394,7 @@ function advanceQuiz() {
 }
 
 function renderRoute(focus = true, scrollToSection = focus) {
+  if (!completed) return;
   const [fragment, id, mode] = window.location.hash.slice(1).split('/');
   stopReviewerLab();
   attempt = undefined;
@@ -528,19 +526,22 @@ main.addEventListener('click', ({ target, detail }) => {
   }
 });
 
-document.querySelector('.skip-link').addEventListener('click', (event) => {
+skipLink.addEventListener('click', (event) => {
   event.preventDefault();
   main.focus();
 });
 
-window.addEventListener('hashchange', () => renderRoute());
-window.addEventListener('storage', ({ key }) => {
-  if (key !== null && key !== progressKey && key !== flashcardKey && key !== mockTestKey
-    && !key.startsWith(flashcardSessionPrefix) && !Object.values(studyKeys).includes(key)) return;
-  if (key === null || key === progressKey) completed = readProgress();
+function refreshProgress() {
+  if (!completed) return;
+  completed = readProgress();
   const section = window.location.hash.split('/')[0];
   if (section === '#reviewer' || (section === '#mock-test' && mockTest.isWorking())) return;
   if (!attempt && (!review || review.setup)) renderRoute(false);
+}
+
+window.addEventListener('hashchange', () => renderRoute());
+window.addEventListener('storage', ({ key }) => {
+  if (isCurrentProgressStorageKey(key)) refreshProgress();
 });
 
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
@@ -555,4 +556,26 @@ const stopReviewerLab = connectReviewer(main, (id) => {
   completeReviewer(id);
   window.location.hash = '#module/' + id;
 });
-renderRoute(false, true);
+signInScreen.querySelector('.sign-in-art').innerHTML = illustration('welcome');
+connectAccount((signedIn, accountChanged) => {
+  main.hidden = skipLink.hidden = !signedIn;
+  signInScreen.hidden = signedIn;
+  if (signedIn) {
+    completed = readProgress();
+    renderRoute(true, true);
+    return;
+  }
+  completed = attempt = review = undefined;
+  stopReviewerLab();
+  disconnectActivityProgress?.();
+  document.querySelector('#planner').close();
+  document.querySelector('#account-dialog').close();
+  main.replaceChildren();
+  rail.hidden = siteHeader.hidden = true;
+  document.body.classList.remove('on-dashboard');
+  document.title = 'Sign in · Bito';
+  if (accountChanged) {
+    history.replaceState(null, '', location.pathname);
+    signInScreen.querySelector('h1').focus();
+  }
+}, refreshProgress);

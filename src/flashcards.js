@@ -4,6 +4,7 @@ import { modules } from './lessons.js';
 import { escapeHtml } from './join-example.js';
 import { promptMaterial, solutionMaterial } from './practice/material.js';
 import { loadReviewDraft } from './flashcard-session.js';
+import { readProgressValue, writeProgressValue } from './progress-storage.js';
 
 const archivedCardsBySubject = {
   'software-development': [
@@ -84,22 +85,17 @@ export const flashcardDecks = modules.map((module) => ({
   archivedCards: archivedCardsBySubject[module.id] ?? [],
   previousDecks: previousDecksByModule[module.id] ?? [],
 }));
-export const flashcardKey = 'bito.topcit.flashcard-progress';
-const inMemoryRatings = Object.create(null);
+const flashcardKey = 'bito.topcit.flashcard-progress';
 
 function savedRatings() {
-  try {
-    const value = JSON.parse(localStorage.getItem(flashcardKey));
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-  } catch {
-    return {};
-  }
+  const value = readProgressValue(flashcardKey);
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
 function deckRatings(deck) {
   const saved = savedRatings();
   const id = deck.module.id;
-  return Object.assign({}, ...deck.previousDecks.map((previous) => saved[previous]), saved[id], inMemoryRatings[id]);
+  return Object.assign({}, ...deck.previousDecks.map((previous) => saved[previous]), saved[id]);
 }
 
 function cardRatings(deck) {
@@ -115,13 +111,8 @@ export function markedFlashcards(deck) {
 
 export function storeFlashcardRating(deck, card, rating) {
   const id = deck.module.id;
-  const next = { ...savedRatings()[id], ...inMemoryRatings[id], [card.id]: rating };
-  try {
-    localStorage.setItem(flashcardKey, JSON.stringify({ ...savedRatings(), [id]: next }));
-    delete inMemoryRatings[id];
-  } catch {
-    inMemoryRatings[id] = next;
-  }
+  const ratings = savedRatings();
+  writeProgressValue(flashcardKey, { ...ratings, [id]: { ...ratings[id], [card.id]: rating } });
 }
 
 export function flashcardsMarkup() {

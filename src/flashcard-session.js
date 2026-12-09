@@ -1,18 +1,9 @@
-export const flashcardSessionPrefix = 'bito.topcit.flashcard-session.';
-const fallback = new Map();
+import { readProgressValue as readDraft, writeProgressValue } from './progress-storage.js';
+
+const flashcardSessionPrefix = 'bito.topcit.flashcard-session.';
 
 function draftKey(deck, mode) {
   return flashcardSessionPrefix + 'modules.' + deck.module.id + '.' + mode;
-}
-
-function readDraft(key) {
-  if (fallback.has(key)) return fallback.get(key);
-  try {
-    const saved = localStorage.getItem(key);
-    return saved === null ? undefined : JSON.parse(saved);
-  } catch {
-    return undefined;
-  }
 }
 
 function isUnfinished(draft) {
@@ -103,12 +94,7 @@ export function saveReviewDraft(review, { replace = false } = {}) {
     again: again.map(({ id }) => id),
   };
 
-  try {
-    localStorage.setItem(key, JSON.stringify(draft));
-    fallback.delete(key);
-  } catch {
-    fallback.set(key, draft);
-  }
+  writeProgressValue(key, draft);
   review.revision = revision;
   return true;
 }
