@@ -1,4 +1,6 @@
-import robotArt from './assets/bito-poses.png';
+import welcomeArt from './assets/bito-welcome.webp';
+import hintArt from './assets/bito-hint.webp';
+import celebrateArt from './assets/bito-celebrate.webp';
 import mockTestArt from './assets/mock-test.svg';
 import terminalArt from './assets/cartridge-states.png';
 import databaseArt from './assets/data-cartridge.webp';
@@ -8,10 +10,13 @@ import communicationArt from './assets/communication-cartridge.webp';
 import projectArt from './assets/project-cartridge.webp';
 import integratedFieldArt from './assets/integrated-field-cartridge.webp';
 
+const mascotPoses = {
+  welcome: { source: welcomeArt, width: 476 },
+  hint: { source: hintArt, width: 407 },
+  celebrate: { source: celebrateArt, width: 494 },
+};
+
 const artwork = {
-  welcome: { source: robotArt, sheetWidth: 1752, bounds: [32, 113, 556, 597] },
-  hint: { source: robotArt, sheetWidth: 1752, bounds: [594, 87, 527, 619] },
-  celebrate: { source: robotArt, sheetWidth: 1752, bounds: [1155, 107, 565, 590] },
   available: { source: terminalArt, sheetWidth: 1774, bounds: [32, 157, 543, 494] },
   completed: { source: terminalArt, sheetWidth: 1774, bounds: [614, 157, 540, 494] },
   locked: { source: terminalArt, sheetWidth: 1774, bounds: [1195, 157, 539, 494] },
@@ -27,6 +32,9 @@ const cartridges = {
 };
 
 export function illustration(name) {
+  const pose = mascotPoses[name];
+  if (pose) return `<img class="art mascot-art" src="${pose.source}" width="${pose.width}" height="512" alt="">`;
+
   const { source, sheetWidth, bounds: [x, y, w, h] } = artwork[name];
   return `
     <span class="art art--${name}" aria-hidden="true"

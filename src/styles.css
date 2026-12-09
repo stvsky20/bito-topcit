@@ -146,6 +146,8 @@ h2 { font-size: 1.375rem; }
   max-width: none;
 }
 
+.mascot-art { height: auto; }
+
 .completion-card .art {
   flex: 0 0 auto;
   width: 64px;
