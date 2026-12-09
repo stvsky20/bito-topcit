@@ -113,15 +113,23 @@ function knowledgeMarker(module, state) {
 }
 
 function renderKnowledge({ entries, current, total, done }) {
-  const cards = entries.map((entry) => {
+  const route = [55, 104, 127, 86, 39, 70, 121];
+  const midpoint = (a, b) => (a + b) / 2;
+  const stops = entries.map((entry, index) => {
     const { module, done, total } = entry;
     const next = current === entry;
     const complete = done === total;
-    return `<li>
-      <a class="module-card" data-knowledge-state="${complete ? 'complete' : next ? 'next' : 'upcoming'}"
+    const x = route[index];
+    const start = index ? `M${midpoint(route[index - 1], x)} 0 Q${x} 25 ${x} 50` : `M${x} 50`;
+    const end = index + 1 < entries.length ? ` Q${x} 75 ${midpoint(x, route[index + 1])} 100` : '';
+    return `<li class="knowledge-stop" data-module="${module.id}" style="--stop-position:${x / 1.6}%">
+      <svg class="knowledge-trail" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${start}${end}" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <a class="knowledge-stop-link" data-knowledge-state="${complete ? 'complete' : next ? 'next' : 'upcoming'}"
         ${next ? 'aria-current="step"' : ''} href="#module/${module.id}">
-        ${knowledgeMarker(module, complete ? 'complete' : next ? 'next' : 'upcoming')}
-        <div class="module-copy">
+        <div class="knowledge-stop-art">${knowledgeMarker(module, complete ? 'complete' : next ? 'next' : 'upcoming')}</div>
+        <div class="knowledge-stop-copy">
           <p class="eyebrow module-number">Module ${module.number}</p>
           <h3>${module.title}</h3>
           <p>${module.description}</p>
@@ -144,7 +152,7 @@ function renderKnowledge({ entries, current, total, done }) {
         <progress class="meter" aria-label="Overall course progress" value="${done}" max="${total}"></progress>
         <p>${done} of ${total} reviewers and quizzes complete</p>
       </div>
-      <section class="knowledge-next" aria-labelledby="knowledge-next-heading">
+      <section class="knowledge-next" ${current ? `data-module="${current.module.id}"` : ''} aria-labelledby="knowledge-next-heading">
         ${current ? knowledgeMarker(current.module, 'next') : illustration('celebrate')}
         <div class="knowledge-next-copy">
           <h3 id="knowledge-next-heading">${current ? current.module.title : 'All modules complete'}</h3>
@@ -153,7 +161,7 @@ function renderKnowledge({ entries, current, total, done }) {
         </div>
       </section>
     </div>
-    <ol class="module-list" role="list">${cards}</ol>
+    <ol class="knowledge-map" role="list" aria-label="TOPCIT module sequence">${stops}</ol>
   </section>`;
 }
 

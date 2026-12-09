@@ -475,7 +475,32 @@
 .session-date > span { font-size: .625rem; font-weight: 800; text-transform: uppercase; }
 .session-date > strong { font-size: 1.0625rem; font-weight: 900; }
 
-.knowledge-section { display: grid; gap: 11px; }
+.knowledge-section {
+  --module-color: var(--bito-purple);
+  --module-edge: var(--bito-purple-edge);
+  --module-wash: var(--bito-lavender);
+  --module-hue: 0deg;
+  display: grid;
+  gap: 14px;
+}
+.knowledge-section [data-module="data-management"] {
+  --module-color: #167d78; --module-edge: #115953; --module-wash: #e0f5ef; --module-hue: -89deg;
+}
+.knowledge-section [data-module="systems-architecture"] {
+  --module-color: #1974ac; --module-edge: #165580; --module-wash: #e3f3ff; --module-hue: -49deg;
+}
+.knowledge-section [data-module="it-business"] {
+  --module-color: #a45709; --module-edge: #783e09; --module-wash: #fff1d7; --module-hue: 136deg;
+}
+.knowledge-section [data-module="technical-communication"] {
+  --module-color: #b83e75; --module-edge: #842551; --module-wash: #fce8f1; --module-hue: 84deg;
+}
+.knowledge-section [data-module="project-management"] {
+  --module-color: #5154bb; --module-edge: #393b91; --module-wash: #ededff; --module-hue: -29deg;
+}
+.knowledge-section [data-module="integrated-field"] {
+  --module-color: #427b31; --module-edge: #325b24; --module-wash: #ecf6e3; --module-hue: -129deg;
+}
 .knowledge-section h2 { font-size: 1.45rem; }
 .knowledge-summary {
   display: grid;
@@ -516,13 +541,18 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 14px;
-  border-color: var(--bito-purple);
-  background: var(--bito-lavender);
+  border-color: var(--module-color);
+  background: var(--module-wash);
 }
 .knowledge-next-copy { display: grid; justify-items: start; gap: 5px; min-width: 0; }
 .knowledge-next-copy h3 { font: 900 clamp(1.15rem, 2.1vw, 1.55rem)/1.14 var(--bito-display); }
 .knowledge-next-copy p { color: var(--bito-muted); font-size: .9rem; }
 .knowledge-next-copy .button { min-height: 44px; margin-top: 3px; }
+.knowledge-next-copy .primary {
+  border-color: var(--module-edge);
+  background: var(--module-color);
+}
+.knowledge-next-copy .primary:hover { background: var(--module-edge); }
 .knowledge-next > .knowledge-marker, .knowledge-next > .art { width: clamp(70px, 9vw, 100px); }
 
 .knowledge-marker {
@@ -533,6 +563,7 @@
   place-items: center;
 }
 .knowledge-marker > .art, .knowledge-marker > .data-cartridge { width: 100%; }
+.knowledge-marker > :is(.art, .data-cartridge) { filter: hue-rotate(var(--module-hue)); }
 .knowledge-marker-tag {
   position: absolute;
   z-index: 1;
@@ -545,11 +576,11 @@
   left: 50%;
   transform: translateX(-50%);
   padding: 4px 9px;
-  border: 2px solid var(--bito-purple);
+  border: 2px solid var(--module-color);
   border-bottom-width: 3px;
   border-radius: 9px;
   background: var(--bito-white);
-  color: var(--bito-purple-edge);
+  color: var(--module-edge);
 }
 .knowledge-next .knowledge-marker[data-marker="next"] .knowledge-marker-tag {
   top: -8px;
@@ -567,13 +598,59 @@
   font-size: .88rem;
 }
 
-.knowledge-section .module-list { gap: 12px 17px; }
-.knowledge-section .module-card { min-height: 112px; }
-.knowledge-section .module-copy { width: 100%; min-width: 0; }
-.knowledge-section .module-card[data-knowledge-state="next"] { border-color: var(--bito-purple); }
-.knowledge-section .module-card[data-knowledge-state="complete"] {
-  border-color: var(--bito-success-border);
-  background: var(--bito-mint);
+.knowledge-map {
+  --trail-width: 180px;
+  display: grid;
+  width: min(100%, 760px);
+  margin-inline: auto;
+}
+.knowledge-stop { position: relative; }
+.knowledge-trail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--trail-width);
+  height: 100%;
+  fill: none;
+  stroke: var(--bito-border);
+  stroke-width: 6px;
+  pointer-events: none;
+}
+.knowledge-stop-link {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--trail-width) minmax(0, 1fr);
+  align-items: center;
+  min-height: 112px;
+  padding-block: 5px;
+  border-radius: 16px;
+}
+.knowledge-stop-art { position: relative; align-self: stretch; }
+.knowledge-stop-art .knowledge-marker {
+  position: absolute;
+  top: 50%;
+  left: var(--stop-position);
+  width: 66px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  padding: 7px;
+  border: 2px solid var(--module-color);
+  border-bottom-width: 5px;
+  border-radius: 19px;
+  background: var(--module-wash);
+}
+.knowledge-stop-copy {
+  min-width: 0;
+  padding: 9px 13px;
+  border: 2px solid transparent;
+  border-radius: 15px;
+}
+.knowledge-stop-copy .module-number { color: var(--module-edge); }
+.knowledge-stop-copy h3 { font: 900 1.2rem/1.18 var(--bito-display); }
+.knowledge-stop-copy h3 + p { color: var(--bito-muted); font-size: .9rem; }
+.knowledge-stop-link[data-knowledge-state="next"] .knowledge-stop-copy,
+.knowledge-stop-link:hover .knowledge-stop-copy {
+  border-color: var(--module-color);
+  background: var(--module-wash);
 }
 .knowledge-module-progress {
   display: flex;
@@ -586,10 +663,10 @@
   font-size: .8125rem;
   font-weight: 800;
 }
-.knowledge-module-progress strong { color: var(--bito-purple-edge); }
-.knowledge-section .module-copy .meter { height: 8px; }
-.knowledge-section .module-card[data-knowledge-state="complete"] .meter::-webkit-progress-value { background: var(--bito-green); }
-.knowledge-section .module-card[data-knowledge-state="complete"] .meter::-moz-progress-bar { background: var(--bito-green); }
+.knowledge-module-progress strong { color: var(--module-edge); }
+.knowledge-stop-copy .meter { height: 7px; }
+.knowledge-stop-copy .meter::-webkit-progress-value { background: var(--module-color); }
+.knowledge-stop-copy .meter::-moz-progress-bar { background: var(--module-color); }
 
 .module-detail-progress { display: grid; gap: 5px; max-width: 475px; }
 .module-detail-progress p { color: var(--bito-muted); font-size: .875rem; }
@@ -598,8 +675,11 @@
 
 @media (max-width: 640px) {
   .knowledge-summary { grid-template-columns: minmax(0, 1fr); }
-  .knowledge-section .module-card { min-height: 98px; padding-inline: 12px; gap: 10px; }
-  .knowledge-marker { width: 58px; }
+  .knowledge-map { --trail-width: 116px; }
+  .knowledge-stop-art .knowledge-marker { width: 49px; padding: 4px; border-radius: 14px; }
+  .knowledge-stop-copy { padding-inline: 7px; }
+  .knowledge-stop-copy h3 { font-size: 1.04rem; }
+  .knowledge-stop-copy h3 + p { display: none; }
   .knowledge-next { gap: 11px; padding: 12px; }
 }
 
