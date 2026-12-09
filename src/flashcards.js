@@ -1,5 +1,5 @@
 import { activityProgress, progressRing } from './activity-progress.js';
-import { cartridge, illustration } from './artwork.js';
+import { cartridge, illustration, navigationArrow } from './artwork.js';
 import { modules } from './lessons.js';
 import { escapeHtml } from './join-example.js';
 import { promptMaterial, solutionMaterial } from './practice/material.js';
@@ -167,7 +167,7 @@ export function reviewChoiceMarkup({ deck, mode, cards, draft, notice }) {
 
   return `
     <section class="flash-review" aria-labelledby="screen-heading">
-      <a class="back-link" href="#flashcards"><span aria-hidden="true">←</span> All decks</a>
+      <a class="back-link" href="#flashcards">${navigationArrow('left')} All decks</a>
       <div class="flash-summary">
         <div class="flashcards-heading">
           <p class="eyebrow">${label}</p>
@@ -197,7 +197,7 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled, rat
   const forward = rated.has(card.id) ? 'Next' : 'Skip';
   return `
     <section class="flash-review" aria-labelledby="screen-heading">
-      <a class="back-link" href="#flashcards"><span aria-hidden="true">←</span> All decks</a>
+      <a class="back-link" href="#flashcards">${navigationArrow('left')} All decks</a>
       <div class="flashcards-heading">
         <p class="eyebrow">${mode === 'marked' ? 'Marked flashcards' : 'Flashcards'}${shuffled ? ' · Shuffled' : ''}</p>
         <h1 id="screen-heading" tabindex="-1">${module.title}</h1>
@@ -228,8 +228,8 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled, rat
         ` : '<button type="button" class="button primary" data-review="reveal">Reveal answer</button>'}
       </div>
       ${cards.length > 1 ? `<div class="mode-actions flashcard-navigation" role="group" aria-label="Browse cards">
-        <button type="button" class="button secondary" data-review="previous"${index === 0 ? ' disabled' : ''}>← Previous</button>
-        <button type="button" class="button secondary" data-review="${forward.toLowerCase()}">${forward} →</button>
+        <button type="button" class="button secondary" data-review="previous"${index === 0 ? ' disabled' : ''}>${navigationArrow('left')} Previous</button>
+        <button type="button" class="button secondary" data-review="${forward.toLowerCase()}">${forward} ${navigationArrow()}</button>
       </div>` : ''}
     </section>`;
 }
@@ -265,7 +265,7 @@ export function reviewResultMarkup({ deck, mode, cards, again }) {
   const label = (count) => count === 1 ? '1 card' : count + ' cards';
   return `
     <section class="flash-review" aria-labelledby="screen-heading">
-      <a class="back-link" href="#flashcards"><span aria-hidden="true">←</span> All decks</a>
+      <a class="back-link" href="#flashcards">${navigationArrow('left')} All decks</a>
       <div class="flash-summary">
         <div class="flashcards-heading">
           <p class="eyebrow">${deck.module.title}</p>

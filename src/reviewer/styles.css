@@ -42,14 +42,7 @@
   border-radius: 12px;
   font-size: .875rem;
 }
-.reviewer-top svg, .reviewer-chevron {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+.reviewer-top .navigation-arrow { font-size: 1.1rem; }
 .reviewer-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 150px;
@@ -93,7 +86,7 @@
 }
 .reviewer-outline a:active { border-block-width: 4px 2px; }
 .reviewer-outline .reviewer-art { width: 34px; height: 34px; }
-.reviewer-chevron { margin-inline-start: auto; color: var(--bito-purple-edge); }
+.reviewer-outline .navigation-arrow { margin-inline-start: auto; color: var(--bito-purple-edge); }
 .reviewer-reading, .reviewer-practice { display: grid; gap: 12px; min-width: 0; }
 .reviewer-reading + .reviewer-reading {
   padding-top: 18px;
@@ -287,5 +280,5 @@ ol.reviewer-prose-list { list-style: decimal outside; }
 
 @media (max-width: 480px) {
   .reviewer-top.button { padding-inline: 6px; }
-  .reviewer-top span { display: none; }
+  .reviewer-top span:not(.navigation-arrow) { display: none; }
 }

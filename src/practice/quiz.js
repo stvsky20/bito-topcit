@@ -1,5 +1,5 @@
 import { activityProgress } from '../activity-progress.js';
-import { cartridge, illustration } from '../artwork.js';
+import { cartridge, illustration, navigationArrow } from '../artwork.js';
 import { escapeHtml } from '../join-example.js';
 import { promptMaterial, solutionMaterial } from './material.js';
 import { questionNavigator } from './question-nav.js';
@@ -46,7 +46,7 @@ export function quizQuestionMarkup(attempt) {
   const selected = attempt.selections[attempt.questionIndex];
   return `
     <section class="lesson-screen quiz-question" aria-labelledby="screen-heading">
-      ${quizHeading(attempt, `<a class="back-link" href="#module/${attempt.module.id}"><span aria-hidden="true">←</span> All quizzes</a>`)}
+      ${quizHeading(attempt, `<a class="back-link" href="#module/${attempt.module.id}">${navigationArrow('left')} All quizzes</a>`)}
       ${quizPosition(attempt)}
       <div class="question-layout">
         <div class="question-body">

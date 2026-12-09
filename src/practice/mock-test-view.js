@@ -1,5 +1,5 @@
 import { activityProgress, progressRing } from '../activity-progress.js';
-import { mockTestIcon } from '../artwork.js';
+import { mockTestIcon, navigationArrow } from '../artwork.js';
 import { escapeHtml } from '../join-example.js';
 import { dateFor } from '../study-plan.js';
 import { answerOptions, questionContent } from './quiz.js';
@@ -63,7 +63,7 @@ export function questionView(item, index, answers, flags) {
   const last = index + 1 === total;
   return `<section class="lesson-screen mock-page mock-question" aria-labelledby="screen-heading">
     <div class="mock-test-bar">
-      <a class="back-link" href="#home"><span aria-hidden="true">←</span> Save and exit</a>
+      <a class="back-link" href="#home">${navigationArrow('left')} Save and exit</a>
       ${button('checklist', 'Review &amp; submit')}
     </div>
     <div class="question-dock">

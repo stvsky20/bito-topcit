@@ -1,5 +1,5 @@
 import streakArt from './assets/streak.svg?raw';
-import { cartridge, illustration, mockTestIcon } from './artwork.js';
+import { cartridge, illustration, mockTestIcon, navigationArrow } from './artwork.js';
 import { subjects } from './lessons.js';
 import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
 import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
@@ -55,7 +55,7 @@ function renderUpcoming(sessions) {
           ${dateChip}
           ${mockTestIcon}
           <div><strong>Mock test</strong>${when}</div>
-          <span class="upcoming-mock-arrow" aria-hidden="true">→</span>
+          ${navigationArrow()}
         </a>
       </li>`;
     }

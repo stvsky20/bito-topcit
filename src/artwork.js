@@ -45,3 +45,7 @@ export function cartridge(subject, state) {
 }
 
 export const mockTestIcon = `<img class="mock-test-art" src="${mockTestArt}" alt="" width="192" height="192">`;
+
+export function navigationArrow(direction = 'right') {
+  return `<span class="navigation-arrow" data-direction="${direction}" aria-hidden="true"></span>`;
+}

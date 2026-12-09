@@ -487,6 +487,22 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
 
 .back-link:hover { text-decoration: underline; }
 
+.navigation-arrow {
+  display: inline-block;
+  flex: none;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  background-color: currentColor;
+  mask: url("./assets/navigation-arrow.svg") center / contain no-repeat;
+}
+.navigation-arrow[data-direction="left"] { transform: rotate(180deg); }
+.navigation-arrow[data-direction="up"] { transform: rotate(-90deg); }
+.navigation-arrow[data-direction="down"] { transform: rotate(90deg); }
+
+@media (forced-colors: active) {
+  .navigation-arrow { forced-color-adjust: none; color: CanvasText; }
+}
+
 .module-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

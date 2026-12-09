@@ -1,5 +1,5 @@
 import { activityProgress } from '../activity-progress.js';
-import { cartridge } from '../artwork.js';
+import { cartridge, navigationArrow } from '../artwork.js';
 import { escapeHtml } from '../join-example.js';
 import { renderFigure } from '../practice/figures.js';
 import { reviewerArt, reviewerDiagram } from './art.js';
@@ -86,7 +86,7 @@ export function reviewerMarkup(module, finished) {
     return `<li><a href="#reviewer/${module.id}/${id}" data-reviewer-section="${id}">
       ${reviewerArt(art)}
       <span>${escapeHtml(title)}</span>
-      <svg class="reviewer-chevron" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      ${navigationArrow()}
     </a></li>`;
   }).join('');
   const sections = review.sections.map((section, index) => {
@@ -105,11 +105,11 @@ export function reviewerMarkup(module, finished) {
   }).join('');
 
   return `<article class="reviewer-page" data-reviewer="${module.id}" aria-labelledby="screen-heading">
-    <a class="back-link" href="#module/${module.id}"><span aria-hidden="true">←</span> Module overview</a>
+    <a class="back-link" href="#module/${module.id}">${navigationArrow('left')} Module overview</a>
     <div class="reviewer-dock">
       ${activityProgress({ label: 'Reviewer reading progress', value: 0, total: 100, status: '0% read', context: 'Reading progress' })}
       <button class="button secondary reviewer-top" type="button" aria-label="Back to top" data-reviewer-top hidden>
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+        ${navigationArrow('up')}
         <span>Back to top</span>
       </button>
     </div>

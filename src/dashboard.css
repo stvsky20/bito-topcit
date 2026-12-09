@@ -292,13 +292,7 @@
   padding: 0;
 }
 
-.calendar-nav svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+.calendar-nav .navigation-arrow { font-size: 1.16rem; }
 
 .calendar-weekdays, .calendar-week {
   display: grid;
@@ -457,7 +451,7 @@
 .upcoming-mock:hover { border-color: var(--bito-exam); }
 .upcoming-mock .session-date { background: var(--bito-white); color: var(--bito-exam-ink); }
 .upcoming-mock .mock-test-art { width: 36px; height: 36px; flex: none; }
-.upcoming-mock-arrow { margin-inline-start: auto; font-weight: 800; }
+.upcoming-mock .navigation-arrow { margin-inline-start: auto; }
 
 .session-date {
   display: grid;

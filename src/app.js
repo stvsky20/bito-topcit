@@ -6,7 +6,7 @@ import './practice/mock-test.css';
 import './reviewer/styles.css';
 import './activity-progress.css';
 import { activityProgress, connectActivityProgress } from './activity-progress.js';
-import { cartridge, illustration } from './artwork.js';
+import { cartridge, illustration, navigationArrow } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
 import { connectStudyCalendar } from './study-calendar.js';
 import { completeReviewer, lastLearningActivity, recordStudyDay, rememberLesson, rememberReviewer, reviewedModules, studyKeys } from './study-plan.js';
@@ -239,7 +239,7 @@ function renderModule(module, focus) {
 
   renderScreen(`
     <section class="path" aria-labelledby="screen-heading">
-      <a class="back-link" href="#knowledge-zone"><span aria-hidden="true">←</span> All modules</a>
+      <a class="back-link" href="#knowledge-zone">${navigationArrow('left')} All modules</a>
       ${renderHero('Module ' + module.number, module.title, module.intro)}
       <div class="module-detail-progress">
         <progress class="meter" aria-label="${module.title} progress" max="${progress.total}" value="${progress.done}"></progress>

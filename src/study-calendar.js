@@ -1,3 +1,4 @@
+import { navigationArrow } from './artwork.js';
 import { dayKey, isMockTest, offsetDay, readStudyPlan, studyDays, upcoming } from './study-plan.js';
 
 const monthLabel = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' });
@@ -61,9 +62,9 @@ function calendarWeeks(month, now, sessions, studied) {
   }).join('');
 }
 
-function monthButton(change, label, points) {
+function monthButton(change, label) {
   return `<button class="button secondary calendar-nav" type="button" data-calendar-move="${change}" aria-label="${label}" aria-controls="calendar-weeks">
-    <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="${points}"/></svg>
+    ${navigationArrow(change < 0 ? 'left' : 'right')}
   </button>`;
 }
 
@@ -89,9 +90,9 @@ export function studyScheduleMarkup(now, sessions, starter, studied) {
       </div>
       <div class="study-calendar">
         <div class="calendar-toolbar">
-          ${monthButton(-1, 'Previous month', 'm15 5-7 7 7 7')}
+          ${monthButton(-1, 'Previous month')}
           <h3 id="calendar-month" aria-live="polite" aria-atomic="true">${monthLabel.format(month)}</h3>
-          ${monthButton(1, 'Next month', 'm9 5 7 7-7 7')}
+          ${monthButton(1, 'Next month')}
         </div>
         <div class="calendar-weekdays" aria-hidden="true">${weekdays.map((day) => `<span>${day}</span>`).join('')}</div>
         <div class="calendar-weeks" id="calendar-weeks" role="group" aria-labelledby="calendar-month">${calendarWeeks(month, now, sessions, studied)}</div>
