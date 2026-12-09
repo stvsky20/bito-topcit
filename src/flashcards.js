@@ -90,8 +90,9 @@ export const topicFlashcardDecks = new Map(modules.flatMap((module) => module.le
   module, lesson, cards: lesson.questions, archivedCards: [], previousDecks: previousDecksByModule[module.id] ?? [],
 }])));
 
-export function flashcardLink(deck, mode = 'all') {
-  return '#flashcards/' + deck.module.id + (deck.lesson ? '/' + deck.lesson.id : '') + (mode === 'marked' ? '/marked' : '');
+export function flashcardLink(deck, mode = 'all', resume = false) {
+  return '#flashcards/' + deck.module.id + (deck.lesson ? '/' + deck.lesson.id : '')
+    + (mode === 'marked' ? '/marked' : '') + (resume ? '/resume' : '');
 }
 
 function deckBackLink(deck) {
@@ -130,36 +131,68 @@ export function storeFlashcardRating(deck, card, rating) {
 
 export function flashcardsMarkup() {
   const decks = flashcardDecks.map((deck) => {
+    return {
+      deck, reviewed: reviewedCardCount(deck), marked: markedFlashcards(deck).length,
+      unfinished: loadReviewDraft(deck, 'all'), markedDraft: loadReviewDraft(deck, 'marked'),
+    };
+  });
+  const topicDrafts = [...topicFlashcardDecks.values()].flatMap((deck) =>
+    [loadReviewDraft(deck, 'all'), loadReviewDraft(deck, 'marked')]);
+  const resume = [...decks.flatMap(({ unfinished, markedDraft }) => [unfinished, markedDraft]), ...topicDrafts]
+    .filter(Boolean).sort((a, b) => b.savedAt - a.savedAt)[0];
+  const total = decks.reduce((count, { deck }) => count + deck.cards.length, 0);
+  const reviewedTotal = decks.reduce((count, { reviewed }) => count + reviewed, 0);
+  const markedTotal = decks.reduce((count, { marked }) => count + marked, 0);
+
+  const deckItems = decks.map(({ deck, reviewed, marked, unfinished, markedDraft }) => {
     const { module, cards } = deck;
-    const reviewed = reviewedCardCount(deck);
-    const marked = markedFlashcards(deck).length;
-    const unfinished = loadReviewDraft(deck, 'all');
-    const markedDraft = loadReviewDraft(deck, 'marked');
+    const done = reviewed === cards.length;
+    const openLabel = unfinished ? 'Open saved review' : done ? 'Study again' : 'Review deck';
+    const markedLabel = markedDraft ? 'Open marked review' : `${marked} marked`;
+    const markedSummary = marked === 1 ? '1 marked card' : `${marked} marked cards`;
     return `
-      <li class="flash-deck-item">
-        <a class="module-card flash-deck" href="#flashcards/${module.id}">
-          ${cartridge(module, reviewed === cards.length ? 'completed' : 'available')}
-          <div class="module-copy">
-            <p class="eyebrow module-number">Module ${module.number}</p>
+      <li class="flash-deck" data-module="${module.id}">
+        <div class="flash-deck-heading">
+          ${cartridge(module, done ? 'completed' : 'available')}
+          <div>
+            <p class="eyebrow">Module ${module.number}</p>
             <h3>${module.title}</h3>
-            <p>${cards.length} cards</p>
-            <span class="module-progress">${reviewed} of ${cards.length} reviewed</span>
-            ${unfinished ? `<span class="deck-resume">Unfinished review · Card ${unfinished.index + 1} of ${unfinished.cards.length}</span>` : ''}
           </div>
-        </a>
-        ${marked || markedDraft ? `<a class="flash-deck-review" href="#flashcards/${module.id}/marked">
-          ${markedDraft ? 'Continue marked review' : 'Study ' + marked + ' marked ' + (marked === 1 ? 'card' : 'cards')}
-        </a>` : ''}
+        </div>
+        <div class="flash-deck-progress">
+          <span>${reviewed} of ${cards.length} reviewed</span>
+          ${unfinished ? `<span>Paused at card ${unfinished.index + 1}</span>` : ''}
+          <progress class="meter" value="${reviewed}" max="${cards.length}" aria-label="${module.title} flashcards reviewed"></progress>
+        </div>
+        <div class="flash-deck-actions">
+          <a class="button secondary flash-deck-open" href="${flashcardLink(deck)}" aria-label="${openLabel} for ${module.title}">${openLabel}${navigationArrow()}</a>
+          ${marked || markedDraft ? `<a class="flash-deck-marked" href="${flashcardLink(deck, 'marked')}" aria-label="${markedDraft ? 'Open marked review' : 'Study ' + markedSummary} for ${module.title}">${markedLabel}</a>` : ''}
+        </div>
       </li>`;
   }).join('');
 
   return `
     <section class="flashcards-section" aria-labelledby="flashcards">
-      <div class="flashcards-heading">
-        <h2 id="flashcards" tabindex="-1" data-dashboard-section="flashcards">Flashcards</h2>
-        <p>Recall each answer before you reveal it.</p>
+      <div class="flashcards-overview">
+        <div class="flashcards-heading">
+          <h2 id="flashcards" tabindex="-1" data-dashboard-section="flashcards">Flashcards</h2>
+          <p>Practice recall by module and revisit cards you’ve marked.</p>
+        </div>
+        <div class="flashcards-overview-progress activity-summary">
+          ${progressRing(reviewedTotal, total)}
+          <div><strong>${reviewedTotal} of ${total} cards reviewed</strong>${markedTotal ? `<p>${markedTotal} marked for review</p>` : ''}</div>
+        </div>
       </div>
-      <ol class="module-list" role="list">${decks}</ol>
+      ${resume ? `<section class="flashcards-pickup" data-module="${resume.deck.module.id}" aria-labelledby="flashcards-pickup-title">
+        ${cartridge(resume.deck.module, 'available')}
+        <div class="flashcards-pickup-copy">
+          <p class="eyebrow">${resume.mode === 'marked' ? 'Paused marked review' : 'Paused review'}</p>
+          <h3 id="flashcards-pickup-title">${resume.deck.lesson?.title ?? resume.deck.module.title}</h3>
+          <p>Card ${resume.index + 1} of ${resume.cards.length}${resume.deck.lesson ? ' · ' + resume.deck.module.title : ''}</p>
+        </div>
+        <a class="button flash-resume-button" href="${flashcardLink(resume.deck, resume.mode, true)}">Resume review${navigationArrow()}</a>
+      </section>` : ''}
+      <ol class="flash-deck-list" role="list" aria-label="Module decks">${deckItems}</ol>
     </section>`;
 }
 

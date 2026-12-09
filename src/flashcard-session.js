@@ -71,6 +71,7 @@ export function loadReviewDraft(deck, mode) {
     mode,
     cards,
     revision: draft.revision ?? null,
+    savedAt: Number.isFinite(draft.savedAt) ? draft.savedAt : 0,
     index: draft.index,
     revealed: draft.revealed === true,
     shuffled: draft.shuffled === true,
@@ -87,6 +88,7 @@ export function saveReviewDraft(review, { replace = false } = {}) {
   const revision = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
   const draft = index === cards.length ? null : {
     revision,
+    savedAt: Date.now(),
     order: cards.map(({ id }) => id),
     index,
     revealed,

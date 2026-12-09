@@ -130,23 +130,10 @@ h2 { font-size: 1.375rem; }
 .hero-copy > p:last-child { color: var(--bito-muted); font-size: 1.125rem; }
 
 .art {
-  position: relative;
   display: block;
-  overflow: hidden;
   width: 100%;
-  aspect-ratio: var(--art-ratio);
-  border-radius: 12px;
+  height: auto;
 }
-
-.art img {
-  position: absolute;
-  top: var(--art-y);
-  left: var(--art-x);
-  width: var(--art-width);
-  max-width: none;
-}
-
-.mascot-art { height: auto; }
 
 .completion-card .art {
   flex: 0 0 auto;
@@ -459,55 +446,6 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
   .navigation-arrow { forced-color-adjust: none; color: CanvasText; }
 }
 
-.module-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 24px;
-}
-
-.module-card {
-  display: flex;
-  height: 100%;
-  min-height: 124px;
-  align-items: center;
-  gap: 18px;
-  padding: 14px 18px;
-  border: 2px solid var(--bito-border);
-  border-bottom-width: 5px;
-  border-radius: 16px;
-  background: var(--bito-white);
-}
-
-.module-card:hover {
-  border-color: var(--bito-purple);
-  background: var(--bito-lavender);
-}
-
-.module-card > .art,
-.module-card > .data-cartridge {
-  width: 76px;
-  flex: 0 0 76px;
-}
-
-.module-copy {
-  display: grid;
-  gap: 3px;
-}
-
-.module-copy h3 {
-  font: 900 1.25rem/1.17 var(--bito-display);
-}
-
-.module-copy p { color: var(--bito-muted); }
-.module-copy .module-number { color: var(--bito-purple-edge); font-size: .75rem; }
-
-.module-progress {
-  margin-top: 3px;
-  color: var(--bito-purple-edge);
-  font-size: .8125rem;
-  font-weight: 800;
-}
-
 .data-cartridge {
   position: relative;
   display: block;
@@ -516,7 +454,7 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
   aspect-ratio: 1;
 }
 
-.data-cartridge img { width: 100%; }
+.data-cartridge img { display: block; width: 100%; height: auto; }
 
 .cartridge-check {
   position: absolute;
@@ -607,15 +545,7 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 740px) {
-  .module-list { grid-template-columns: minmax(0, 1fr); }
-}
-
 @media (max-width: 560px) {
-  .module-card { min-height: 96px; gap: 12px; padding: 10px 12px; }
-  .module-card > .art, .module-card > .data-cartridge { width: 58px; flex-basis: 58px; }
-  .module-copy h3 { font-size: 1.0625rem; }
-  .module-copy p { font-size: .875rem; }
   .completion-card .data-cartridge { width: 58px; }
   .lesson-table caption > span { display: block; margin-left: 0; }
   .lesson-table th, .lesson-table td { padding-inline: 6px; }

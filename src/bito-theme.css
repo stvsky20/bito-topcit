@@ -26,6 +26,36 @@
   --bito-body: "Nunito Sans", sans-serif;
 }
 
+[data-module], .knowledge-section {
+  --module-color: var(--bito-purple);
+  --module-edge: var(--bito-purple-edge);
+  --module-wash: var(--bito-lavender);
+}
+[data-module="data-management"] {
+  --module-color: #167d78; --module-edge: #115953; --module-wash: #e0f5ef;
+}
+[data-module="systems-architecture"] {
+  --module-color: #1974ac; --module-edge: #165580; --module-wash: #e3f3ff;
+}
+[data-module="it-business"] {
+  --module-color: #a45709; --module-edge: #783e09; --module-wash: #fff1d7;
+}
+[data-module="technical-communication"] {
+  --module-color: #b83e75; --module-edge: #842551; --module-wash: #fce8f1;
+}
+[data-module="project-management"] {
+  --module-color: #5154bb; --module-edge: #393b91; --module-wash: #ededff;
+}
+[data-module="integrated-field"] {
+  --module-color: #427b31; --module-edge: #325b24; --module-wash: #ecf6e3;
+}
+[data-module="critical-thinking"] {
+  --module-color: #ad5140; --module-edge: #793431; --module-wash: #ffede4;
+}
+[data-module="mock-exam"] {
+  --module-color: var(--bito-exam); --module-edge: var(--bito-exam-ink); --module-wash: var(--bito-exam-paper);
+}
+
 @theme inline {
   --color-bito-brand: var(--bito-purple);
   --color-bito-ink: var(--bito-ink);

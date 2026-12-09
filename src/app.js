@@ -127,17 +127,22 @@ function renderDashboard(section, focus, scrollToSection) {
   }
 }
 
-function openReview(deck, mode, focus = true, notice) {
+function openReview(deck, mode, { focus = true, notice, resume = false } = {}) {
   const draft = loadReviewDraft(deck, mode);
   const cards = mode === 'marked' ? markedFlashcards(deck) : deck.cards;
 
   if (cards.length === 0 && !draft) {
     history.replaceState(null, '', flashcardLink(deck));
-    openReview(deck, 'all', focus, notice);
+    openReview(deck, 'all', { focus, notice });
     return;
   }
 
-  review = { deck, mode, cards: cards.length ? cards : draft.cards, draft, setup: true, notice };
+  if (resume && draft) {
+    review = draft;
+    if (deck.lesson) rememberFlashcards(deck.lesson.id);
+  } else {
+    review = { deck, mode, cards: cards.length ? cards : draft.cards, draft, setup: true, notice };
+  }
   renderReview(focus);
 }
 
@@ -154,7 +159,7 @@ function renderReview(focus = true) {
 
 function saveCurrentReview() {
   if (saveReviewDraft(review)) return true;
-  openReview(review.deck, review.mode, true, 'This review changed in another tab. Choose how to continue.');
+  openReview(review.deck, review.mode, { notice: 'This review changed in another tab. Choose how to continue.' });
   return false;
 }
 
@@ -375,7 +380,7 @@ function advanceQuiz() {
 
 function renderRoute(focus = true, scrollToSection = focus) {
   if (!completed) return;
-  const [fragment, id, detail, mode] = window.location.hash.slice(1).split('/');
+  const [fragment, id, detail, mode, tail] = window.location.hash.slice(1).split('/');
   stopReviewerLab();
   attempt = undefined;
   review = undefined;
@@ -413,7 +418,8 @@ function renderRoute(focus = true, scrollToSection = focus) {
           return;
         }
       }
-      openReview(deck, (deck.lesson ? mode : detail) === 'marked' ? 'marked' : 'all', focus);
+      const [choice, end] = deck.lesson ? [mode, tail] : [detail, mode];
+      openReview(deck, choice === 'marked' ? 'marked' : 'all', { focus, resume: choice === 'resume' || end === 'resume' });
     } else {
       history.replaceState(null, '', '#flashcards');
       renderDashboard('flashcards', focus, scrollToSection);
