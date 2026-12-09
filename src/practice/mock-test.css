@@ -69,24 +69,6 @@
 .mock-actions .button { min-width: 0; }
 .mock-actions .secondary { background: var(--bito-white); }
 
-.mock-question-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 6px;
-}
-.mock-question-number.button {
-  width: 100%;
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 2px;
-}
-.mock-question-number[data-answered="true"] {
-  border-color: var(--bito-exam);
-  border-bottom-color: var(--bito-exam-ink);
-  background: var(--bito-exam);
-  color: var(--bito-white);
-}
-
 .mock-score {
   display: grid;
   gap: 6px;

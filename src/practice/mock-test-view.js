@@ -4,6 +4,7 @@ import { escapeHtml } from '../join-example.js';
 import { dateFor } from '../study-plan.js';
 import { answerOptions, questionContent } from './quiz.js';
 import { solutionMaterial } from './material.js';
+import { questionGrid, questionNavigator } from './question-nav.js';
 
 const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
 const timeLabel = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' });
@@ -56,7 +57,7 @@ export function restartView() {
   </section>`;
 }
 
-export function questionView(item, index, answers) {
+export function questionView(item, index, answers, flags) {
   const total = answers.length;
   const count = answers.filter((answer) => answer !== null).length;
   const last = index + 1 === total;
@@ -65,10 +66,13 @@ export function questionView(item, index, answers) {
       <a class="back-link" href="#home"><span aria-hidden="true">←</span> Save and exit</a>
       ${button('checklist', 'Review &amp; submit')}
     </div>
+    <div class="question-dock">
     ${activityProgress({
       label: 'Mock test progress', value: count, total, status: `${count} / ${total} answered`,
-      context: `Question ${index + 1} of ${total}`, sticky: true, tone: 'exam',
+      context: `Question ${index + 1} of ${total}`, tone: 'exam',
     })}
+    ${questionNavigator(answers, flags, index)}
+    </div>
     <div class="question-body">
       ${questionContent(item)}
       <form id="mock-answer-form">
@@ -84,14 +88,10 @@ export function questionView(item, index, answers) {
   </section>`;
 }
 
-export function checklistView(answers) {
+export function checklistView(answers, flags, current) {
   const total = answers.length;
   const answered = answers.filter((answer) => answer !== null).length;
   const unanswered = total - answered;
-  const questions = answers.map((answer, index) => `<li>
-    <button class="button secondary mock-question-number" type="button" data-mock-question="${index}"
-      data-answered="${answer !== null}" aria-label="Question ${index + 1}, ${answer === null ? 'unanswered' : 'answered'}">${index + 1}</button>
-  </li>`).join('');
   return `<section class="mock-page" aria-labelledby="screen-heading">
     ${testHeading('Review and submit', '<p>Select a question to revisit it.</p>')}
     <div class="activity-summary" data-tone="exam">
@@ -99,7 +99,7 @@ export function checklistView(answers) {
       <p>${answered} of ${total} answered</p>
     </div>
     ${unanswered ? `<p class="review-notice">${unanswered === 1 ? '1 unanswered question counts' : unanswered + ' unanswered questions count'} as incorrect.</p>` : ''}
-    <ul class="mock-question-grid" role="list" aria-label="Questions">${questions}</ul>
+    ${questionGrid(answers, flags, current)}
     ${actions(button('submit', 'Submit mock test', 'primary') + button('continue', 'Back to test'))}
   </section>`;
 }

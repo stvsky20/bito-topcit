@@ -3,6 +3,7 @@ import { shuffleCards } from '../flashcard-session.js';
 import { modules } from '../lessons.js';
 import { completeScheduledMockTest, isMockTest, readStudyPlan, recordStudyDay } from '../study-plan.js';
 import { answerReviewView, checklistView, questionView, restartView, resultsView, setupView } from './mock-test-view.js';
+import { updateQuestionNavigator } from './question-nav.js';
 
 export const mockTestKey = 'bito.topcit.mock-test';
 const bank = new Map(modules.flatMap((module) =>
@@ -22,7 +23,7 @@ function readAttempt() {
         (Number.isInteger(answer) && Object.hasOwn(bank.get(saved.order[index]).item.choices, answer)))
       || !Number.isInteger(saved.index) || saved.index < 0 || saved.index >= total) return null;
 
-    return saved;
+    return { ...saved, flags: Array.from({ length: total }, (_, index) => saved.flags?.[index] === true) };
   } catch {
     return null;
   }
@@ -61,8 +62,8 @@ export function connectMockTest(main, show) {
   function render(focus = true) {
     const screen = phase === 'setup' ? setupView({ total, moduleCount: modules.length, attempt, scheduled, notice })
       : phase === 'restart' ? restartView()
-      : phase === 'question' ? questionView(bank.get(attempt.order[attempt.index]).item, attempt.index, attempt.answers)
-      : phase === 'checklist' ? checklistView(attempt.answers)
+      : phase === 'question' ? questionView(bank.get(attempt.order[attempt.index]).item, attempt.index, attempt.answers, attempt.flags)
+      : phase === 'checklist' ? checklistView(attempt.answers, attempt.flags, attempt.index)
       : phase === 'results' ? resultsView(scoresFor(attempt), attempt.answers)
       : answerReviewView(bank.get(attempt.order[reviewIndex]), reviewIndex, attempt.answers);
     show(screen, { focus, setup: phase === 'setup' });
@@ -82,6 +83,7 @@ export function connectMockTest(main, show) {
   }
 
   function moveTo(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= total) return;
     if (index !== attempt.index && !persist({ ...attempt, index })) return;
     phase = 'question';
     render();
@@ -89,7 +91,7 @@ export function connectMockTest(main, show) {
 
   function start() {
     const order = shuffleCards([...bank.keys()]);
-    if (!persist({ order, answers: Array(total).fill(null), index: 0, scheduleId: scheduled?.id ?? null, submitted: false })) return;
+    if (!persist({ order, answers: Array(total).fill(null), flags: Array(total).fill(false), index: 0, scheduleId: scheduled?.id ?? null, submitted: false })) return;
     phase = 'question';
     render();
   }
@@ -112,6 +114,7 @@ export function connectMockTest(main, show) {
     if (!persist({ ...attempt, answers })) return;
     const count = answers.filter((entry) => entry !== null).length;
     updateActivityProgress(main.querySelector('.activity-progress'), count, `${count} / ${total} answered`);
+    updateQuestionNavigator(main, attempt.answers, attempt.flags, attempt.index);
   });
 
   main.addEventListener('submit', (event) => {
@@ -126,9 +129,15 @@ export function connectMockTest(main, show) {
   });
 
   main.addEventListener('click', ({ target }) => {
-    const jump = target.closest('[data-mock-question]');
-    if (jump && phase === 'checklist') {
-      moveTo(Number(jump.dataset.mockQuestion));
+    const jump = target.closest('.mock-page [data-question-jump]');
+    if (jump && (phase === 'question' || phase === 'checklist')) {
+      moveTo(Number(jump.dataset.questionJump));
+      return;
+    }
+    if (phase === 'question' && target.closest('.mock-question [data-question-flag]')) {
+      const flags = [...attempt.flags];
+      flags[attempt.index] = !flags[attempt.index];
+      if (persist({ ...attempt, flags })) updateQuestionNavigator(main, attempt.answers, flags, attempt.index);
       return;
     }
     const action = target.closest('[data-mock-action]')?.dataset.mockAction;

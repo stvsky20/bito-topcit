@@ -109,3 +109,140 @@
 @media (max-width: 550px) {
   .practice-figure { padding: 9px; }
 }
+.question-dock {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  gap: 5px;
+  background: var(--bito-white);
+  padding-block: 6px 8px;
+}
+html:has(.question-dock) { scroll-padding-top: min(290px, 52dvh); }
+.question-tools {
+  --question-ink: var(--bito-purple-edge);
+}
+.mock-page .question-tools, .mock-page .question-map { --question-ink: var(--bito-exam-ink); }
+.question-tools-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.question-tools-heading strong { font-family: var(--bito-display); }
+.question-flag-button {
+  min-height: 44px;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: .875rem;
+}
+.question-flag-button[aria-pressed="true"] {
+  border-color: var(--question-amber-border);
+  background: var(--bito-amber);
+  color: var(--question-amber-ink);
+}
+.question-tools svg, .question-map svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.question-tools, .question-map {
+  --question-amber-border: #d9862c;
+  --question-amber-ink: #703c18;
+}
+.question-map {
+  padding: 12px;
+  border: 2px solid var(--bito-border);
+  border-bottom-width: 4px;
+  border-radius: 16px;
+  background: var(--bito-white);
+}
+.question-dock .question-map { padding: 5px 8px 7px; }
+.question-dock .question-map-scroll {
+  max-height: clamp(52px, 16dvh, 139px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 4px;
+}
+.question-dock .question-map-grid { max-width: none; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+.question-dock .question-tile { max-width: 53px; }
+.question-dock .question-map-legend { margin-top: 4px; }
+.question-map-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  max-width: 440px;
+}
+.question-tile {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  place-items: center;
+  border: 2px solid var(--bito-border);
+  border-bottom-width: 4px;
+  border-radius: 12px;
+  background: var(--bito-white);
+  color: var(--bito-muted);
+  font: 900 1rem/1 var(--bito-display);
+}
+.question-tile:hover { border-color: var(--question-ink); }
+.question-tile[data-answered="true"] {
+  border-color: var(--bito-success-border);
+  background: var(--bito-mint);
+  color: var(--bito-green);
+}
+.question-tile[aria-current="step"] { border-color: var(--question-ink); }
+.question-check, .question-flag {
+  position: absolute;
+  display: none;
+  place-items: center;
+}
+.question-check { inset: auto auto 0 2px; }
+.question-flag {
+  inset: -3px -3px auto auto;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--question-amber-border);
+  border-radius: 7px;
+  background: var(--bito-amber);
+  color: var(--question-amber-ink);
+}
+.question-flag svg { width: 12px; height: 12px; }
+.question-tile[data-answered="true"] .question-check,
+.question-tile[data-flagged="true"] .question-flag { display: grid; }
+.question-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 11px;
+  color: var(--bito-muted);
+  font-size: .8125rem;
+  font-weight: 800;
+}
+.question-map-legend li { display: flex; align-items: center; gap: 5px; }
+.question-map-legend span {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  border: 2px solid var(--bito-border);
+  border-radius: 5px;
+}
+.question-map-legend .legend-answered {
+  border-color: var(--bito-success-border);
+  background: var(--bito-mint);
+  color: var(--bito-green);
+}
+.question-map-legend .legend-flagged { border-color: var(--question-amber-border); background: var(--bito-amber); color: var(--question-amber-ink); }
+.question-map-legend .legend-flagged svg { width: 12px; height: 12px; }
+.question-map-legend .legend-current { border-color: var(--question-ink); }
+@media (max-width: 430px) {
+  .question-map { padding-inline: 8px; }
+  .question-map-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+}

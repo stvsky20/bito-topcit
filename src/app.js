@@ -14,6 +14,7 @@ import { learningProgress, moduleProgress, percentComplete, remainingLabel } fro
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
+import { showCurrentQuestionTile, updateQuestionNavigator } from './practice/question-nav.js';
 import { connectMockTest, mockTestKey } from './practice/mock-test.js';
 import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
 import { reviewerMarkup } from './reviewer/view.js';
@@ -81,6 +82,7 @@ function renderScreen(markup, { focus = true, module, title } = {}) {
     window.scrollTo(0, 0);
   }
   disconnectActivityProgress = connectActivityProgress(main, rail);
+  showCurrentQuestionTile(main);
 }
 
 function renderHero(label, title, description) {
@@ -344,19 +346,29 @@ function renderResult() {
 }
 
 function startQuiz(focus = true) {
-  attempt.questionIndex = 0;
-  attempt.answers = [];
-  renderScreen(quizQuestionMarkup(attempt), { focus, module: attempt.module });
+  const total = attempt.lesson.questions.length;
+  attempt.answers = Array(total).fill(null);
+  attempt.selections = Array(total).fill(null);
+  attempt.flags = Array(total).fill(false);
+  showQuizQuestion(0, focus);
+}
+
+function showQuizQuestion(index, focus = true) {
+  if (!Number.isInteger(index) || index < 0 || index >= attempt.answers.length) return;
+  attempt.questionIndex = index;
+  const view = attempt.answers[index] === null ? quizQuestionMarkup : quizFeedbackMarkup;
+  renderScreen(view(attempt), { focus, module: attempt.module });
 }
 
 function advanceQuiz() {
-  if (attempt.questionIndex === attempt.lesson.questions.length - 1) {
+  const next = attempt.answers.indexOf(null, attempt.questionIndex + 1);
+  const unanswered = next === -1 ? attempt.answers.indexOf(null) : next;
+  if (unanswered === -1) {
     recordCompletion(attempt.lesson.id);
     renderScreen(quizResultMarkup(attempt), { module: attempt.module });
     return;
   }
-  attempt.questionIndex += 1;
-  renderScreen(quizQuestionMarkup(attempt), { module: attempt.module });
+  showQuizQuestion(unanswered);
 }
 
 function renderRoute(focus = true, scrollToSection = focus) {
@@ -424,7 +436,9 @@ function renderRoute(focus = true, scrollToSection = focus) {
 }
 
 main.addEventListener('change', ({ target }) => {
-  if (target.name === 'answer') main.querySelector('#check-answer').disabled = false;
+  if (target.name !== 'answer') return;
+  main.querySelector('#check-answer').disabled = false;
+  if (attempt?.selections) attempt.selections[attempt.questionIndex] = Number(target.value);
 });
 
 main.addEventListener('submit', (event) => {
@@ -435,8 +449,8 @@ main.addEventListener('submit', (event) => {
   const selected = Number(answer);
   if (attempt.lesson.questions) {
     const item = attempt.lesson.questions[attempt.questionIndex];
-    if (!item.choices[selected] || attempt.answers.length !== attempt.questionIndex) return;
-    attempt.answers.push(selected);
+    if (!Object.hasOwn(item.choices, selected) || attempt.answers[attempt.questionIndex] !== null) return;
+    attempt.answers[attempt.questionIndex] = selected;
     renderScreen(quizFeedbackMarkup(attempt), { module: attempt.module });
     return;
   }
@@ -453,6 +467,20 @@ main.addEventListener('submit', (event) => {
 });
 
 main.addEventListener('click', ({ target }) => {
+  const quiz = target.closest('.quiz-question, .quiz-feedback');
+  if (quiz && attempt?.flags) {
+    const jump = target.closest('[data-question-jump]');
+    if (jump) {
+      showQuizQuestion(Number(jump.dataset.questionJump));
+      return;
+    }
+    if (target.closest('[data-question-flag]')) {
+      const { answers, flags, questionIndex } = attempt;
+      flags[questionIndex] = !flags[questionIndex];
+      updateQuestionNavigator(quiz, answers, flags, questionIndex);
+      return;
+    }
+  }
   const reviewButton = target.closest('[data-review]');
   if (reviewButton && review) {
     handleReview(reviewButton.dataset.review);
