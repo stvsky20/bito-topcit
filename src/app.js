@@ -150,14 +150,14 @@ function saveCurrentReview() {
   return false;
 }
 
-function handleReview(action) {
+function handleReview(action, pointer) {
   if (review.setup) {
     if (action === 'continue' && review.draft) {
       review = review.draft;
     } else if (action === 'start' || action === 'shuffle') {
       const { deck, mode, cards } = review;
       const shuffled = action === 'shuffle';
-      review = { deck, mode, cards: shuffled ? shuffleCards(cards) : cards, index: 0, revealed: false, shuffled, again: [] };
+      review = { deck, mode, cards: shuffled ? shuffleCards(cards) : cards, index: 0, revealed: false, shuffled, rated: new Set(), again: [] };
       saveReviewDraft(review, { replace: true });
     } else {
       return;
@@ -174,6 +174,33 @@ function handleReview(action) {
   }
 
   const card = review.cards[review.index];
+  const nextIndex = () => {
+    if (review.index + 1 < review.cards.length) return review.index + 1;
+    const pending = review.cards.findIndex(({ id }) => id !== card.id && !review.rated.has(id));
+    return pending === -1 ? 0 : pending;
+  };
+  const move = (index) => {
+    review.index = index;
+    review.revealed = review.rated.has(review.cards[index]?.id);
+    if (!saveCurrentReview()) return false;
+    renderReview();
+    main.querySelector('#flash-prompt')?.focus({ preventScroll: true });
+    if (pointer && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      main.querySelector('.flashcard')?.animate([
+        { transform: 'translateY(4px) scale(.97)' },
+        { transform: 'translateY(0) scale(1)' },
+      ], { duration: 150, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    }
+    return true;
+  };
+  if (action === 'previous') {
+    if (review.index > 0) move(review.index - 1);
+    return;
+  }
+  if (action === 'skip' || action === 'next') {
+    if (review.cards.length > 1) move(nextIndex());
+    return;
+  }
   if (action === 'reveal') {
     review.revealed = true;
     if (!saveCurrentReview()) return;
@@ -183,13 +210,14 @@ function handleReview(action) {
   }
 
   if (!review.revealed || !['known', 'again'].includes(action)) return;
+  review.rated.add(card.id);
+  review.again = review.again.filter(({ id }) => id !== card.id);
   if (action === 'again') review.again.push(card);
-  review.index += 1;
-  review.revealed = false;
-  if (!saveCurrentReview()) return;
-  storeFlashcardRating(review.deck, card, action);
-  if (review.index === review.cards.length) recordStudyDay();
-  renderReview();
+  const complete = review.rated.size === review.cards.length;
+  if (move(complete ? review.cards.length : nextIndex())) {
+    storeFlashcardRating(review.deck, card, action);
+    if (complete) recordStudyDay();
+  }
 }
 
 function renderModule(module, focus) {
@@ -466,7 +494,7 @@ main.addEventListener('submit', (event) => {
   }
 });
 
-main.addEventListener('click', ({ target }) => {
+main.addEventListener('click', ({ target, detail }) => {
   const quiz = target.closest('.quiz-question, .quiz-feedback');
   if (quiz && attempt?.flags) {
     const jump = target.closest('[data-question-jump]');
@@ -483,7 +511,7 @@ main.addEventListener('click', ({ target }) => {
   }
   const reviewButton = target.closest('[data-review]');
   if (reviewButton && review) {
-    handleReview(reviewButton.dataset.review);
+    handleReview(reviewButton.dataset.review, detail > 0);
     return;
   }
   const button = target.closest('button[data-action]');

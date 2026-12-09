@@ -252,6 +252,7 @@ html:has(.question-dock) { scroll-padding-top: min(290px, 52dvh); }
 
 @media (min-width: 960px) {
   main:has(> :is(.quiz-question, .quiz-feedback, .mock-question)) { padding-block: 12px; }
+  main:has(> .mock-question) { --content-width: 1320px; }
   .lesson-screen:is(.quiz-question, .quiz-feedback, .mock-question) {
     display: grid;
     flex: none;
@@ -262,7 +263,10 @@ html:has(.question-dock) { scroll-padding-top: min(290px, 52dvh); }
     width: 100%;
     height: calc(100dvh - var(--header-height) - 25px);
   }
-  .lesson-screen.mock-question { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .lesson-screen.mock-question {
+    grid-template-columns: minmax(0, 1fr) clamp(410px, 37vw, 490px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
   .lesson-screen:is(.quiz-question, .quiz-feedback, .mock-question) > :is(.practice-heading, .mock-test-bar) {
     grid-column: 1 / -1;
     grid-row: 1;
@@ -280,6 +284,17 @@ html:has(.question-dock) { scroll-padding-top: min(290px, 52dvh); }
     border-radius: 16px;
   }
   .question-dock .question-map-scroll { max-height: min(45dvh, 340px); }
+  .mock-question .question-dock .question-map {
+    padding: 0;
+    border: 0;
+  }
+  .mock-question .question-dock .question-map-scroll { max-height: none; overflow: visible; }
+  .mock-question .question-dock .question-map-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .mock-question .question-dock .question-tile { max-width: none; }
+  .mock-question .question-dock .question-map-legend { margin: 7px 4px 0; }
   .quiz-question > .question-layout, .quiz-feedback > .feedback-layout {
     grid-column: 1;
     grid-row: 2;
@@ -289,7 +304,7 @@ html:has(.question-dock) { scroll-padding-top: min(290px, 52dvh); }
     min-height: 0;
     row-gap: 10px;
   }
-  .mock-question > .question-body { grid-area: 2 / 1; }
+  .lesson-screen.mock-question > .question-body { grid-area: 2 / 1; }
   .mock-question > .mock-actions { grid-area: 3 / 1; }
   .lesson-screen:is(.quiz-question, .mock-question) .question-body {
     display: flex;
@@ -312,4 +327,13 @@ html:has(.question-dock) { scroll-padding-top: min(290px, 52dvh); }
   .quiz-question .quiz-art { width: min(100%, 190px); margin-inline: 0; }
   .quiz-feedback .feedback-main { align-content: start; min-height: 0; overflow-y: auto; padding: 3px 5px; }
   html:has(.question-dock) { scroll-padding-top: 0; }
+}
+
+@media (min-width: 1200px) {
+  .mock-question .question-dock .question-map-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+}
+
+@media (min-width: 960px) and (max-height: 660px) {
+  .mock-question .question-dock .question-map-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  .mock-question .question-dock .question-tile { min-height: 40px; }
 }

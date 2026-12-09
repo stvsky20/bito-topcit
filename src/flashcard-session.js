@@ -71,6 +71,9 @@ export function loadReviewDraft(deck, mode) {
   if (cards.some((card) => !card) || new Set(cards).size !== cards.length) return null;
 
   const flagged = new Set(Array.isArray(draft.again) ? draft.again : []);
+  const reviewed = new Set(Array.isArray(draft.rated) ? draft.rated : draft.order.slice(0, draft.index));
+  const rated = new Set(cards.filter(({ id }) => reviewed.has(id)).map(({ id }) => id));
+  if (rated.size === cards.length) return null;
   return {
     deck,
     mode,
@@ -79,12 +82,13 @@ export function loadReviewDraft(deck, mode) {
     index: draft.index,
     revealed: draft.revealed === true,
     shuffled: draft.shuffled === true,
-    again: cards.slice(0, draft.index).filter(({ id }) => flagged.has(id)),
+    rated,
+    again: cards.filter(({ id }) => rated.has(id) && flagged.has(id)),
   };
 }
 
 export function saveReviewDraft(review, { replace = false } = {}) {
-  const { deck, mode, cards, index, revealed, shuffled, again } = review;
+  const { deck, mode, cards, index, revealed, shuffled, again, rated } = review;
   const key = draftKey(deck, mode);
   if (!replace && (currentDraft(deck, mode)?.revision ?? null) !== review.revision) return false;
 
@@ -95,6 +99,7 @@ export function saveReviewDraft(review, { replace = false } = {}) {
     index,
     revealed,
     shuffled,
+    rated: [...rated],
     again: again.map(({ id }) => id),
   };
 

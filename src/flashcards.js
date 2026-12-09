@@ -180,8 +180,8 @@ export function reviewChoiceMarkup({ deck, mode, cards, draft, notice }) {
       </div>
       ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
       ${draft ? `<div class="flash-resume-progress activity-summary">
-        ${progressRing(draft.index, draft.cards.length)}
-        <p>${draft.index} of ${draft.cards.length} reviewed · Next card ${draft.index + 1}${draft.shuffled ? ' · Shuffled' : ''}</p>
+        ${progressRing(draft.rated.size, draft.cards.length)}
+        <p>${draft.rated.size} of ${draft.cards.length} reviewed · Resume at card ${draft.index + 1}${draft.shuffled ? ' · Shuffled' : ''}</p>
       </div>` : ''}
       <div class="mode-actions flashcard-actions resume-actions">
         ${draft ? '<button type="button" class="button primary" data-review="continue">Continue review</button>' : ''}
@@ -191,9 +191,10 @@ export function reviewChoiceMarkup({ deck, mode, cards, draft, notice }) {
     </section>`;
 }
 
-export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled }) {
+export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled, rated }) {
   const { module } = deck;
   const card = cards[index];
+  const forward = rated.has(card.id) ? 'Next' : 'Skip';
   return `
     <section class="flash-review" aria-labelledby="screen-heading">
       <a class="back-link" href="#flashcards"><span aria-hidden="true">←</span> All decks</a>
@@ -202,13 +203,13 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled }) {
         <h1 id="screen-heading" tabindex="-1">${module.title}</h1>
       </div>
       ${activityProgress({
-        label: 'Flashcard review progress', value: index, total: cards.length, status: `${index} / ${cards.length} reviewed`,
+        label: 'Flashcard review progress', value: rated.size, total: cards.length, status: `${rated.size} / ${cards.length} reviewed`,
         context: `Card ${index + 1} of ${cards.length}`, sticky: true,
       })}
       <article class="flashcard" aria-labelledby="flash-prompt">
         <p class="flashcard-topic">${card.topic}</p>
         <div class="flashcard-face">
-          <h2 id="flash-prompt">${escapeHtml(card.flashPrompt ?? card.prompt)}</h2>
+          <h2 id="flash-prompt" tabindex="-1">${escapeHtml(card.flashPrompt ?? card.prompt)}</h2>
           ${card.scenario ? `<p class="quiz-scenario">${escapeHtml(card.scenario)}</p>` : ''}
           ${promptMaterial(card)}
           ${revealed ? `<section class="flashcard-answer feedback-panel" data-outcome="correct" aria-labelledby="flash-answer">
@@ -224,6 +225,10 @@ export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled }) {
           <button type="button" class="button primary" data-review="known" data-outcome="correct">Got it</button>
         ` : '<button type="button" class="button primary" data-review="reveal">Reveal answer</button>'}
       </div>
+      ${cards.length > 1 ? `<div class="mode-actions flashcard-navigation" role="group" aria-label="Browse cards">
+        <button type="button" class="button secondary" data-review="previous"${index === 0 ? ' disabled' : ''}>← Previous</button>
+        <button type="button" class="button secondary" data-review="${forward.toLowerCase()}">${forward} →</button>
+      </div>` : ''}
     </section>`;
 }
 

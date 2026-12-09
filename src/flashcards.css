@@ -70,6 +70,10 @@
 
 .flashcard-answer h3 { font-weight: 800; }
 .flashcard-actions .button { flex: 0 1 auto; }
+.flashcard-navigation { justify-content: space-between; gap: 8px; }
+.flashcard-navigation .button { min-height: 44px; }
+.flashcard-navigation .button:disabled { opacity: .55; }
+.flashcard-face h2:focus { outline: none; }
 
 .flashcard-actions .primary[data-outcome="correct"] {
   border-top-color: var(--outcome-ink);
