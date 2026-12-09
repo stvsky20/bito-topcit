@@ -74,7 +74,7 @@ export function questionView(item, index, answers, flags) {
     ${questionNavigator(answers, flags, index)}
     </div>
     <div class="question-body">
-      ${questionContent(item)}
+      <div class="practice-prompt">${questionContent(item)}</div>
       <form id="mock-answer-form">
         <fieldset>
           <legend class="quiz-instructions">Select one answer, or skip and return later.</legend>

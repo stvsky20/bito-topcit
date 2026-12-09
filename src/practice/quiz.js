@@ -6,11 +6,10 @@ import { questionNavigator } from './question-nav.js';
 
 const networkArt = new URL('../assets/bito-network.webp', import.meta.url).href;
 
-function quizPosition({ module, lesson, questionIndex, answers, flags }) {
+function quizPosition({ lesson, questionIndex, answers, flags }) {
   const value = answers.filter((answer) => answer !== null).length;
   const total = lesson.questions.length;
   return `
-    <p class="eyebrow">${module.title} <span aria-hidden="true">/</span> ${lesson.title}</p>
     <div class="question-dock">
     ${activityProgress({
       label: 'Quiz progress', value, total, status: `${value} / ${total} answered`,
@@ -18,6 +17,13 @@ function quizPosition({ module, lesson, questionIndex, answers, flags }) {
     })}
     ${questionNavigator(answers, flags, questionIndex)}
     </div>`;
+}
+
+function quizHeading({ module, lesson }, back = '') {
+  return `<div class="practice-heading">
+    ${back}
+    <p class="eyebrow">${module.title} <span aria-hidden="true">/</span> ${lesson.title}</p>
+  </div>`;
 }
 
 export function questionContent(item) {
@@ -40,11 +46,14 @@ export function quizQuestionMarkup(attempt) {
   const selected = attempt.selections[attempt.questionIndex];
   return `
     <section class="lesson-screen quiz-question" aria-labelledby="screen-heading">
-      <a class="back-link" href="#module/${attempt.module.id}"><span aria-hidden="true">←</span> All quizzes</a>
+      ${quizHeading(attempt, `<a class="back-link" href="#module/${attempt.module.id}"><span aria-hidden="true">←</span> All quizzes</a>`)}
       ${quizPosition(attempt)}
       <div class="question-layout">
         <div class="question-body">
-          ${questionContent(item)}
+          <div class="practice-prompt">
+            ${questionContent(item)}
+            ${item.illustration === 'network' ? `<img class="quiz-art" alt="" src="${networkArt}" width="540" height="360">` : ''}
+          </div>
           <form id="answer-form">
             <fieldset>
               <legend class="quiz-instructions">Select one answer.</legend>
@@ -52,7 +61,6 @@ export function quizQuestionMarkup(attempt) {
             </fieldset>
           </form>
         </div>
-        ${item.illustration === 'network' ? `<div class="hint"><img class="quiz-art" alt="" src="${networkArt}" width="540" height="360"></div>` : ''}
         <div class="screen-action">
           <button class="button primary" type="submit" form="answer-form" id="check-answer"${selected === null ? ' disabled' : ''}>Check answer</button>
         </div>
@@ -69,6 +77,7 @@ export function quizFeedbackMarkup(attempt) {
   const nextLabel = finished ? 'See results' : questionIndex === lesson.questions.length - 1 ? 'Next unanswered question' : 'Next question';
   return `
     <section class="lesson-screen quiz-feedback" aria-labelledby="screen-heading">
+      ${quizHeading(attempt)}
       ${quizPosition(attempt)}
       <div class="feedback-layout">
         <div class="feedback-main" data-outcome="${correct ? 'correct' : 'incorrect'}">
