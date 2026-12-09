@@ -49,21 +49,14 @@
 }
 
 .weekly-tray-empty .mock-test-art { width: 40px; height: auto; }
-.weekly-bulk summary {
-  padding: 8px 1px;
-  cursor: pointer;
-  font-size: .8125rem;
-  font-weight: 900;
+.weekly-tray-heading, .weekly-module { display: grid; gap: 3px; }
+.weekly-module { margin-top: 4px; }
+.weekly-module span {
   color: var(--module-edge);
+  font-size: .75rem;
+  font-weight: 900;
 }
-.weekly-bulk .weekly-batch {
-  display: grid;
-  justify-content: start;
-  width: 100%;
-  margin-top: 5px;
-  text-align: start;
-}
-.weekly-batch span { font-weight: 700; color: var(--bito-muted); }
+.weekly-module strong { color: var(--bito-ink); font: 900 1.125rem/1.15 var(--bito-display); }
 
 .weekly-piece {
   display: flex;
@@ -218,23 +211,24 @@ button.weekly-piece:active { cursor: grabbing; }
 }
 
 .weekly-heading .weekly-status { color: var(--bito-muted); font-size: .875rem; }
-.weekly-booking-error:empty, .weekly-details:empty, .weekly-duration:empty { display: none; }
+.weekly-booking-error:empty, .weekly-details:empty { display: none; }
 .weekly-key { display: flex; flex-wrap: wrap; gap: 9px 14px; color: var(--bito-muted); font-size: .75rem; font-weight: 800; }
 .weekly-key > li { display: inline-flex; align-items: center; gap: 5px; }
 .weekly-key-study, .weekly-key-exam { width: 12px; height: 12px; border-radius: 4px; background: var(--bito-purple); }
 .weekly-key-exam { background: var(--bito-exam); }
 .weekly-key-done { color: var(--bito-green-edge); }
 
-.weekly-details, .weekly-duration, .weekly-booking-error, .weekly-booking-actions { grid-column: 1 / -1; }
-.weekly-duration { color: var(--bito-purple-edge); font-weight: 900; font-size: .875rem; }
-.weekly-details { padding-inline-start: 1.2rem; color: var(--bito-muted); font-size: .875rem; list-style: decimal; }
+.weekly-details, .weekly-booking-module, .weekly-booking-error, .weekly-booking-actions { grid-column: 1 / -1; }
+.weekly-booking-module { color: var(--module-edge, var(--bito-purple-edge)); font-weight: 900; font-size: .95rem; }
+.weekly-details { color: var(--bito-muted); font-size: .875rem; }
+.weekly-details:has(li + li) { list-style: disc; padding-inline-start: 1.2rem; }
 .weekly-booking-error { color: var(--bito-danger-ink); font-size: .875rem; font-weight: 800; }
 .weekly-booking-actions .button { min-width: 0; }
 
 @media (max-width: 1000px) {
   .weekly-layout { grid-template-columns: minmax(0, 1fr); }
   .weekly-tray { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
-  .weekly-tray-label, .weekly-bulk, .weekly-tray > p { grid-column: 1 / -1; }
+  .weekly-tray-heading, .weekly-tray > p { grid-column: 1 / -1; }
 }
 
 @media (max-width: 460px) {

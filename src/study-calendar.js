@@ -1,8 +1,8 @@
 import { cartridge, mockTestIcon, navigationArrow } from './artwork.js';
 import { stepIcons } from './learning-map.js';
-import { getMockExam, mockExamLink } from './practice/mock-exams.js';
-import { blockMinutes, bookingKeys, bookingTimeLabel, courseScheduleSteps, nextStudyBlock, placementRules, scheduledStep, shiftSlot, slotMinutes } from './study-planner.js';
-import { canBookSession, dateFor, dayKey, describeStudySession, isMockTest, offsetDay, readStudyPlan, saveStudyPlan, sessionSlot, sessionTime } from './study-plan.js';
+import { getMockExam } from './practice/mock-exams.js';
+import { blockMinutes, bookingKeys, bookingTimeLabel, courseScheduleSteps, nextStudyBlock, placementRules, scheduledStep, slotMinutes } from './study-planner.js';
+import { canBookSession, dateFor, dayKey, describeStudySession, offsetDay, readStudyPlan, saveStudyPlan, sessionSlot, sessionTime } from './study-plan.js';
 
 const rangeDate = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
 const dayName = new Intl.DateTimeFormat('en', { weekday: 'short' });
@@ -34,28 +34,26 @@ function activityIcon(kind, module) {
   return '';
 }
 
-function selectedSteps(steps, scope) {
-  if (scope === 'module') return steps;
-  if (scope === 'topic') return steps.filter(({ topicId }) => topicId === steps[0]?.topicId);
-  return steps.slice(0, 1);
+function moduleLabel(module) {
+  return 'Module ' + module.number;
 }
 
-function slotsFor(start, count) {
-  return Array.from({ length: count }, (_, index) => index ? shiftSlot(start, index * blockMinutes) : start);
+function activityContext({ module, exam }) {
+  return module ? moduleLabel(module) + ' · ' + module.title : exam.coverage;
 }
 
 function preparePlacement(course, plan, block, choice, now) {
   if (!choice) return undefined;
   const existing = choice.kind === 'move' ? plan.find(({ id }) => id === choice.id) : undefined;
-  const selected = existing ? [] : selectedSteps(block.steps, choice.scope);
-  const keys = existing ? bookingKeys(existing) : selected.map(({ key }) => key);
-  if (!existing && (!keys.length || keys.join(',') !== choice.keys?.join(','))) return undefined;
+  const step = block.step;
+  if (!existing && (!step || step.key !== choice.key)) return undefined;
+  const keys = existing ? bookingKeys(existing) : [step.key];
   const other = existing ? plan.filter(({ id }) => id !== existing.id) : plan;
   const rules = placementRules(course, other, keys, now);
-  return { existing, selected, other, rules, count: existing ? 1 : selected.length };
+  return { existing, step, other, rules };
 }
 
-function suggestedTime(days, rules, count, now) {
+function suggestedTime(days, rules, now) {
   const today = dayKey(now);
   const dates = days.map((date) => dayKey(date)).filter((date) => date >= today);
   for (const daytime of [true, false]) {
@@ -64,68 +62,53 @@ function suggestedTime(days, rules, count, now) {
     for (const date of dates) {
       for (let index = first; index < last; index += 1) {
         const slot = { date, time: timeAt(index) };
-        if (!rules.issue(slotsFor(slot, count))) return slot;
+        if (!rules.issue(slot)) return slot;
       }
     }
   }
   return undefined;
 }
 
-function durationLabel(count) {
-  const minutes = count * blockMinutes;
-  const hours = Math.floor(minutes / 60);
-  return [hours ? hours + 'h' : '', minutes % 60 ? minutes % 60 + 'm' : ''].filter(Boolean).join(' ');
-}
-
-function trayMarkup(block) {
-  const { steps } = block;
-  const first = steps[0];
-  if (!first) return `<div class="weekly-tray weekly-tray-empty">${mockTestIcon}<p>${block.message}</p></div>`;
-  const module = first.module?.id ?? 'mock-exam';
-  const topicCount = selectedSteps(steps, 'topic').length;
-  const bulk = [];
-  if (topicCount > 1) bulk.push({ scope: 'topic', count: topicCount, label: 'Finish this topic' });
-  if (steps.length > Math.max(1, topicCount)) bulk.push({
-    scope: 'module', count: steps.length,
-    label: block.moduleEnd ? 'Finish this module' : 'Plan the next activities',
-  });
-  const bulkMarkup = bulk.length ? `<details class="weekly-bulk">
-    <summary>Plan more at once</summary>
-    ${bulk.map(({ scope, count, label }) => `<button class="button secondary weekly-batch" type="button" data-week-batch="${scope}">
-      <strong>${label}</strong><span>${count} activities · ${durationLabel(count)}</span>
-    </button>`).join('')}
-  </details>` : '';
-  return `<aside class="weekly-tray" aria-label="Available study blocks" data-module="${module}">
-    <h3 class="weekly-tray-label">Next to plan</h3>
+function trayMarkup({ step, message }) {
+  if (!step) return `<div class="weekly-tray weekly-tray-empty">${mockTestIcon}<p>${message}</p></div>`;
+  const { module, exam } = step;
+  const theme = module?.id ?? 'mock-exam';
+  return `<aside class="weekly-tray" aria-labelledby="weekly-next-heading" data-module="${theme}">
+    <div class="weekly-tray-heading">
+      <h3 class="weekly-tray-label" id="weekly-next-heading">Next to plan</h3>
+      <p class="weekly-module" id="weekly-next-module">
+        <span>${module ? moduleLabel(module) : exam.coverage}</span>
+        <strong>${module?.title ?? 'Mock test'}</strong>
+      </p>
+    </div>
     <button id="week-next-block" class="weekly-piece" type="button"
-        data-week-pick="${first.key}" data-module="${module}" aria-pressed="${placement?.kind === 'new' && placement.scope === 'step'}">
-      ${activityIcon(first.kind, first.module)}
-      <span><strong>${first.label ?? first.exam.title}</strong><span>${first.exam?.coverage ?? first.title}</span></span>
+        data-week-pick="${step.key}" data-module="${theme}" aria-describedby="weekly-next-module" aria-pressed="${placement?.key === step.key}">
+      ${activityIcon(step.kind, module)}
+      <span><strong>${step.label ?? step.title}</strong>${module ? `<span>${step.title}</span>` : ''}</span>
       <span class="weekly-grip" aria-hidden="true">⠿</span>
     </button>
     <button class="button primary weekly-choose" type="button" id="week-choose-time" data-week-choose>Pick a time</button>
-    ${bulkMarkup}
-    ${block.message ? `<p class="dashboard-muted">${block.message}</p>` : ''}
+    ${message ? `<p class="dashboard-muted">${message}</p>` : ''}
   </aside>`;
 }
 
-function eventMarkup(session, course, lane, totalLanes) {
-  const { title, steps } = describeStudySession(session);
-  const exam = isMockTest(session);
-  const code = course.find(({ key }) => key === bookingKeys(session)[0]);
+function eventMarkup(session, lane, totalLanes) {
+  const context = describeStudySession(session);
+  const { title, steps, module, exam } = context;
   const kind = exam ? 'mock-test' : steps.length === 1 ? steps[0].key.split('/')[0] : undefined;
   const eventTitle = steps.length === 1 ? steps[0].label : steps.length ? `${steps.length} activities` : title;
-  const label = `${eventTitle}${steps.length ? ' · ' + (steps.length === 1 ? steps[0].title : title) : ''} · ${sessionTime(session)}`;
+  const topic = steps.length === 1 ? ' · ' + steps[0].title : '';
+  const label = `${eventTitle} · ${activityContext(context)}${topic} · ${sessionTime(session)}`;
   const start = slotMinutes(session);
   return `<button class="weekly-event" type="button"
       data-week-event="${session.id}" data-module="${session.subject ?? 'mock-exam'}" title="${label}" aria-label="${label}"
       style="--start:${start / blockMinutes};--length:${Math.min(1, (1440 - start) / blockMinutes)};--lane:${lane * 100 / totalLanes}%;--lane-width:${100 / totalLanes}%">
-    ${activityIcon(kind, code?.module)}
-    <span><strong>${eventTitle}</strong><span>${sessionTime(session)}</span></span>
+    ${activityIcon(kind, module)}
+    <span><strong>${eventTitle}</strong><span>${module ? moduleLabel(module) : sessionTime(session)}</span></span>
   </button>`;
 }
 
-function dayEvents(sessions, course) {
+function dayEvents(sessions) {
   const groups = [];
   let until = -1;
   for (const session of sessions) {
@@ -134,16 +117,16 @@ function dayEvents(sessions, course) {
     groups.at(-1).push(session);
     until = start + blockMinutes;
   }
-  return groups.map((group) => group.map((session, lane) => eventMarkup(session, course, lane, group.length)).join('')).join('');
+  return groups.map((group) => group.map((session, lane) => eventMarkup(session, lane, group.length)).join('')).join('');
 }
 
 function weekGrid(days, sessions, studied, course, block, now) {
   const today = dayKey(now);
   const appointments = sessions.filter(({ date }) => days.some((day) => dayKey(day) === date))
     .sort((a, b) => sessionSlot(a).localeCompare(sessionSlot(b)));
-  const rules = placementRules(course, sessions, block.steps.slice(0, 1).map(({ key }) => key), now);
+  const rules = placementRules(course, sessions, block.step ? [block.step.key] : [], now);
   const anchor = appointments.find((session) => canBookSession(session, now))
-    ?? suggestedTime(days, rules, 1, now) ?? appointments[0];
+    ?? suggestedTime(days, rules, now) ?? appointments[0];
   const navDate = anchor?.date ?? dayKey(days.find((day) => dayKey(day) >= today) ?? days[0]);
   const startRow = Math.floor(slotMinutes(anchor ?? { time: '09:00' }) / blockMinutes);
   return `<div class="weekly-scroll" data-default-row="${Math.max(0, startRow - 1)}" data-default-day="${navDate}">
@@ -169,7 +152,7 @@ function weekGrid(days, sessions, studied, course, block, now) {
               return `<button type="button" class="weekly-slot" data-week-slot="${time}" tabindex="${tab}"
                 aria-label="${fullDate.format(date)} at ${sessionTime({ date: key, time })}"></button>`;
             }).join('')}
-            ${dayEvents(appointments.filter(({ date }) => date === key), course)}
+            ${dayEvents(appointments.filter(({ date }) => date === key))}
           </div>`;
         }).join('')}
       </div>
@@ -228,7 +211,7 @@ export function connectStudyCalendar(getProgress, refresh) {
   const time = form.elements.namedItem('time');
   const title = dialog.querySelector('h2');
   const details = dialog.querySelector('[data-week-details]');
-  const duration = dialog.querySelector('[data-week-duration]');
+  const moduleContext = dialog.querySelector('[data-week-module]');
   const openActivity = dialog.querySelector('[data-week-open-activity]');
   const remove = dialog.querySelector('[data-week-remove]');
   const move = dialog.querySelector('[data-week-move]');
@@ -268,7 +251,7 @@ export function connectStudyCalendar(getProgress, refresh) {
     const board = main.querySelector('.weekly-layout');
     if (board) board.dataset.placing = String(Boolean(placement));
     const ready = main.querySelector('#week-next-block');
-    ready?.setAttribute('aria-pressed', String(placement?.kind === 'new' && placement.scope === 'step'));
+    if (ready) ready.setAttribute('aria-pressed', String(placement?.key === ready.dataset.weekPick));
     const action = placement ? activePlacement() : undefined;
     for (const button of main.querySelectorAll('[data-week-slot]')) {
       if (!action) {
@@ -276,7 +259,7 @@ export function connectStudyCalendar(getProgress, refresh) {
         button.removeAttribute('aria-disabled');
         continue;
       }
-      const available = !action.rules.issue(slotsFor(slotFor(button), action.count));
+      const available = !action.rules.issue(slotFor(button));
       button.dataset.availability = available ? 'available' : 'unavailable';
       if (available) button.removeAttribute('aria-disabled');
       else button.setAttribute('aria-disabled', 'true');
@@ -288,11 +271,10 @@ export function connectStudyCalendar(getProgress, refresh) {
     return preparePlacement(course, plan, block, placement);
   }
 
-  function chooseNew(button, scope = 'step') {
+  function chooseNew(button) {
     const { block } = current();
-    if (block.steps[0]?.key !== button.dataset.weekPick) return false;
-    const keys = selectedSteps(block.steps, scope).map(({ key }) => key);
-    placement = { kind: 'new', scope, keys };
+    if (block.step?.key !== button.dataset.weekPick) return false;
+    placement = { kind: 'new', key: block.step.key };
     updateSelection();
     return true;
   }
@@ -314,21 +296,20 @@ export function connectStudyCalendar(getProgress, refresh) {
       redraw();
       return false;
     }
-    const { existing, selected: steps, rules, other, count } = action;
-    const slots = slotsFor(slot, count);
-    const issue = rules.issue(slots);
+    const { existing, step, rules, other } = action;
+    const issue = rules.issue(slot);
     if (issue) {
       feedback(issue);
       error.textContent = issue;
       return false;
     }
 
-    const added = existing ? [{ ...existing, ...slot }] : steps.map((step, index) => scheduledStep(step, slots[index]));
-    saveStudyPlan([...other, ...added]);
+    const added = existing ? { ...existing, ...slot } : scheduledStep(step, slot);
+    saveStudyPlan([...other, added]);
     const destination = weekOf(dateFor(slot.date));
     const preserve = dayKey(week ?? weekOf(new Date())) === dayKey(destination);
     week = destination;
-    message = existing ? 'Booking moved.' : steps.length === 1 ? 'Activity scheduled.' : steps.length + ' activities scheduled.';
+    message = existing ? 'Booking moved.' : 'Activity scheduled.';
     if (!existing) requestedExamId = undefined;
     placement = undefined;
     if (dialog.open) dialog.close();
@@ -336,16 +317,18 @@ export function connectStudyCalendar(getProgress, refresh) {
     return true;
   }
 
-  function showDetails(trigger, session, slot, scope = 'step') {
+  function showDetails(trigger, session, slot) {
     launcher = trigger;
     error.textContent = '';
-    duration.textContent = '';
     remove.hidden = move.hidden = !session;
     if (session) {
-      const { title: name, steps } = describeStudySession(session);
+      const context = describeStudySession(session);
+      const { title: name, steps, module } = context;
       const { course } = current();
       const next = course.find(({ key, unlocked }) => unlocked && bookingKeys(session).includes(key));
-      title.textContent = name;
+      title.textContent = module ? 'Scheduled activity' : name;
+      moduleContext.textContent = activityContext(context);
+      moduleContext.dataset.module = module?.id ?? 'mock-exam';
       details.innerHTML = steps.map(({ label, title: topic }) => `<li>${label} · ${topic}</li>`).join('');
       openActivity.hidden = !next;
       if (next) openActivity.href = next.exam ? '#mock-test/' + session.id : next.href;
@@ -353,11 +336,12 @@ export function connectStudyCalendar(getProgress, refresh) {
       placement = { kind: 'move', id: session.id };
     } else {
       const ready = main.querySelector('#week-next-block');
-      if (!ready || !chooseNew(ready, scope)) return;
-      const { selected: steps, rules, count } = activePlacement();
-      title.textContent = steps.length === 1 ? 'Pick a time' : 'Pick a time for ' + count + ' activities';
-      details.innerHTML = steps.map((step) => `<li>${step.label ? step.label + ' · ' : ''}${step.title}</li>`).join('');
-      if (steps.length > 1) duration.textContent = `${count} activities · ${durationLabel(count)}`;
+      if (!ready || !chooseNew(ready)) return;
+      const { step, rules } = activePlacement();
+      title.textContent = 'Pick a time';
+      moduleContext.textContent = activityContext(step);
+      moduleContext.dataset.module = step.module?.id ?? 'mock-exam';
+      details.innerHTML = `<li>${step.label ? step.label + ' · ' : ''}${step.title}</li>`;
       openActivity.hidden = true;
       submit.textContent = 'Schedule';
       if (!slot) {
@@ -366,7 +350,7 @@ export function connectStudyCalendar(getProgress, refresh) {
         const earliest = rules.earliest ? dateFor(rules.earliest.date) : now;
         const firstDay = [start, now, earliest].sort((a, b) => b - a)[0];
         const days = Array.from({ length: 7 }, (_, index) => offsetDay(firstDay, index));
-        slot = suggestedTime(days, rules, count, now)
+        slot = suggestedTime(days, rules, now)
           ?? { date: dayKey(firstDay), time: '09:00' };
       }
     }
@@ -405,14 +389,9 @@ export function connectStudyCalendar(getProgress, refresh) {
       redraw({ preserve: false, focus: '#' + nav.id });
       return;
     }
-    const control = target.closest('[data-week-batch]');
-    if (control) {
-      showDetails(control, undefined, undefined, control.dataset.weekBatch);
-      return;
-    }
     const picker = target.closest('[data-week-pick]');
     if (picker) {
-      if (placement?.kind === 'new' && placement.scope === 'step' && placement.keys[0] === picker.dataset.weekPick) {
+      if (placement?.key === picker.dataset.weekPick) {
         placement = undefined;
         updateSelection();
         feedback('');
@@ -539,7 +518,7 @@ export function connectStudyCalendar(getProgress, refresh) {
 
   function checkDialogTime() {
     const action = activePlacement();
-    error.textContent = action?.rules.issue(slotsFor({ date: date.value, time: time.value }, action.count)) ?? 'Choose an activity to schedule.';
+    error.textContent = action?.rules.issue({ date: date.value, time: time.value }) ?? 'Choose an activity to schedule.';
   }
 
   date.addEventListener('change', checkDialogTime);

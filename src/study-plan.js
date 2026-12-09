@@ -27,10 +27,10 @@ function studySteps(module, keys) {
 export function describeStudySession(session) {
   if (isMockTest(session)) {
     const exam = getMockExam(session.examId ?? 'final');
-    return { title: exam.title, steps: [] };
+    return { title: exam.title, exam, steps: [] };
   }
   const module = subjectById.get(session.subject);
-  return { title: module.title, steps: studySteps(module, Array.isArray(session.steps) ? session.steps : []) };
+  return { title: module.title, module, steps: studySteps(module, Array.isArray(session.steps) ? session.steps : []) };
 }
 
 const timeLabel = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' });

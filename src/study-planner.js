@@ -6,7 +6,7 @@ export function courseScheduleSteps({ entries }) {
   return entries.flatMap(({ module, exam, topics, done, unlocked }) => {
     if (exam) return [{ key: 'exam/' + exam.id, exam, done, unlocked, title: exam.title, kind: mockTestKind }];
     return topics.flatMap(({ lesson, steps }) => steps.map(({ kind, title, done, unlocked, href }) => ({
-      key: kind + '/' + lesson.id, module, topicId: lesson.id, title, kind, label: studyStepLabels[kind], done, unlocked, href,
+      key: kind + '/' + lesson.id, module, title, kind, label: studyStepLabels[kind], done, unlocked, href,
     })));
   });
 }
@@ -27,19 +27,15 @@ function bookingsByStep(plan, now) {
 export function nextStudyBlock(course, plan, requestedExamId, now) {
   const booked = bookingsByStep(plan, now);
   const requested = course.find(({ exam }) => exam && exam.id === requestedExamId);
-  if (requested && booked.has(requested.key)) return { steps: [], message: 'This mock test is already on your calendar.' };
-  if (requested?.done && requested.unlocked) return { steps: [requested] };
+  if (requested && booked.has(requested.key)) return { message: 'This mock test is already on your calendar.' };
+  if (requested?.done && requested.unlocked) return { step: requested };
 
   const unfinished = course.filter((step) => !step.done);
-  const start = unfinished.findIndex(({ key }) => !booked.has(key));
-  if (start < 0) return { steps: [], message: unfinished.length ? 'Your remaining course activities are planned.' : 'Course complete!' };
-  const future = unfinished.slice(start);
-  const next = future[0];
-  const limit = future.findIndex(({ key, module }) => booked.has(key) || module !== next.module);
-  const steps = next.exam ? [next] : future.slice(0, limit < 0 ? future.length : limit);
+  const step = unfinished.find(({ key }) => !booked.has(key));
+  if (!step) return { message: unfinished.length ? 'Your remaining course activities are planned.' : 'Course complete!' };
   return {
-    steps, moduleEnd: !next.exam && future[steps.length]?.module !== next.module,
-    message: requested && requested !== next ? 'Plan the earlier activities to reach ' + requested.exam.title + '.' : '',
+    step,
+    message: requested && requested !== step ? 'Plan the earlier activities to reach ' + requested.exam.title + '.' : '',
   };
 }
 
@@ -87,12 +83,11 @@ export function placementRules(course, plan, keys, now = new Date()) {
   }
 
   const intervals = plan.map((session) => [sessionSlot(session), sessionSlot(shiftSlot(session, blockMinutes))]);
-  function issue(slots) {
-    if (!slots.every((slot) => canBookSession(slot, now))) return 'Choose a time in the future.';
-    if (slots.some((slot) => slot.date !== slots[0].date)) return 'Choose an earlier time to fit this group on one day.';
+  function issue(slot) {
+    if (!canBookSession(slot, now)) return 'Choose a time in the future.';
     if (missing) return 'Plan the earlier course activities first.';
-    const start = sessionSlot(slots[0]);
-    const end = sessionSlot(shiftSlot(slots.at(-1), blockMinutes));
+    const start = sessionSlot(slot);
+    const end = sessionSlot(shiftSlot(slot, blockMinutes));
     if (earliest && start < sessionSlot(earliest)) return 'Choose a time after the earlier activities finish. Earliest start is ' + bookingTimeLabel(earliest) + '.';
     if (latest && end > sessionSlot(latest)) return 'Choose a time before the later activities on ' + bookingTimeLabel(latest) + '.';
     const collision = intervals.some(([from, until]) => from < end && until > start);
