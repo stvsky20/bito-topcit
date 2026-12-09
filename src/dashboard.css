@@ -671,12 +671,52 @@
 .module-path { width: min(100%, 760px); margin-inline: auto; }
 .module-path > h2 { margin-bottom: 10px; }
 .module-path .knowledge-trail { stroke: color-mix(in srgb, var(--module-color) 30%, var(--module-wash)); }
-.module-path .knowledge-marker > svg { width: 100%; height: auto; }
 .module-path .knowledge-stop-link { min-height: 96px; }
-.module-path .knowledge-stop-link[data-knowledge-state="locked"] .knowledge-stop-copy { border-color: transparent; background: none; }
-.module-path .knowledge-marker[data-marker="locked"] { border-color: var(--bito-border); background: var(--bito-white); }
-.module-path .knowledge-marker[data-marker="locked"] > svg { filter: grayscale(1); opacity: .52; }
 .module-path .knowledge-stop-copy:has(.module-number) h3 { margin-top: 2px; }
+
+.module-path [data-step-kind="reviewer"] {
+  --step-edge: #17668a;
+  --step-border: #69b8d9;
+  --step-wash: #e5f6ff;
+}
+.module-path [data-step-kind="flashcards"] {
+  --step-edge: #9b3755;
+  --step-border: #e889a1;
+  --step-wash: #ffedf2;
+}
+.module-path [data-step-kind="quiz"] {
+  --step-edge: #875018;
+  --step-border: #dfaa43;
+  --step-wash: var(--bito-amber);
+}
+
+.module-path .knowledge-stop-art .knowledge-marker {
+  width: 72px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.path-step-icon { display: block; width: 100%; height: auto; }
+.module-path .knowledge-marker[data-marker="locked"] .path-step-icon { filter: saturate(.18); opacity: .74; }
+.module-path .knowledge-marker[data-marker="next"] .knowledge-marker-tag {
+  border-color: var(--step-border);
+  color: var(--step-edge);
+}
+.module-path .knowledge-marker[data-marker="locked"] .knowledge-marker-tag {
+  inset: auto 0 0 auto;
+  width: 22px;
+  aspect-ratio: 1;
+  border: 2px solid var(--bito-white);
+  border-radius: 50%;
+  background: var(--bito-border);
+  color: var(--bito-muted);
+}
+.module-path .knowledge-stop-copy .module-number { color: var(--step-edge); }
+.module-path a.knowledge-stop-link:is([data-knowledge-state="next"], :hover, :focus-visible) .knowledge-stop-copy {
+  border-color: var(--step-border);
+  background: var(--step-wash);
+}
+.module-path [data-knowledge-state="locked"]:hover .knowledge-stop-copy { border-color: transparent; background: none; }
 
 @media (max-width: 640px) {
   .knowledge-summary { grid-template-columns: minmax(0, 1fr); }
@@ -685,6 +725,7 @@
   .knowledge-stop-copy { padding-inline: 7px; }
   .knowledge-stop-copy h3 { font-size: 1.04rem; }
   .knowledge-stop-copy h3 + p { display: none; }
+  .module-path .knowledge-stop-art .knowledge-marker { width: 50px; }
   .module-path .knowledge-stop-copy h3 + p { display: block; }
   .knowledge-next { gap: 11px; padding: 12px; }
 }

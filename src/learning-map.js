@@ -1,4 +1,6 @@
-import { reviewerArt } from './reviewer/art.js';
+import reviewerIcon from './assets/path-reviewer.svg';
+import flashcardsIcon from './assets/path-flashcards.svg';
+import quizIcon from './assets/path-quiz.svg';
 
 const route = [55, 104, 127, 86, 39, 70, 121];
 
@@ -17,6 +19,8 @@ export function trailStop(index, total) {
 }
 
 const stepNames = { reviewer: 'Reviewer', flashcards: 'Flashcards', quiz: 'Quiz' };
+const stepIcons = { reviewer: reviewerIcon, flashcards: flashcardsIcon, quiz: quizIcon };
+const lockIcon = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="2"/></svg>';
 
 export function modulePathMarkup({ module, topics, next, total }) {
   const steps = topics.flatMap(({ steps }) => steps);
@@ -25,11 +29,11 @@ export function modulePathMarkup({ module, topics, next, total }) {
     const locked = !done && prerequisite === false;
     const state = done ? 'complete' : step === next ? 'next' : locked ? 'locked' : 'upcoming';
     const { position, trail } = trailStop(index, total);
-    const badge = state === 'next' ? 'Next' : state === 'complete' ? '✓' : '';
+    const badge = state === 'next' ? 'Next' : state === 'complete' ? '✓' : locked ? lockIcon : '';
     const label = stepNames[kind];
     const content = `<div class="knowledge-stop-art" aria-hidden="true">
       <span class="knowledge-marker" data-marker="${state}">
-        ${reviewerArt(kind)}
+        <img class="path-step-icon" src="${stepIcons[kind]}" width="64" height="64" alt="">
         ${badge ? `<span class="knowledge-marker-tag">${badge}</span>` : ''}
       </span>
     </div>
@@ -39,7 +43,7 @@ export function modulePathMarkup({ module, topics, next, total }) {
       <p>${done ? 'Complete' : locked ? lockedDetail : detail}</p>
     </div>`;
     const attrs = `class="knowledge-stop-link" data-knowledge-state="${state}"`;
-    return `<li class="knowledge-stop" style="--stop-position:${position}%">
+    return `<li class="knowledge-stop" data-step-kind="${kind}" style="--stop-position:${position}%">
       ${trail}
       ${locked ? `<div ${attrs}>${content}</div>` : `<a ${attrs} href="${href}"${step === next ? ' aria-current="step"' : ''}>${content}</a>`}
     </li>`;
