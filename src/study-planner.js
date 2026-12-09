@@ -16,16 +16,16 @@ export function bookingKeys(session) {
     : describeStudySession(session).steps.map(({ key }) => key);
 }
 
-function bookingsByStep(plan) {
+function bookingsByStep(plan, now) {
   const booked = new Map();
-  for (const session of upcoming(plan)) {
+  for (const session of upcoming(plan, now)) {
     for (const key of bookingKeys(session)) if (!booked.has(key)) booked.set(key, session);
   }
   return booked;
 }
 
-export function nextStudyBlock(course, plan, requestedExamId) {
-  const booked = bookingsByStep(plan);
+export function nextStudyBlock(course, plan, requestedExamId, now) {
+  const booked = bookingsByStep(plan, now);
   const requested = course.find(({ exam }) => exam && exam.id === requestedExamId);
   if (requested && booked.has(requested.key)) return { steps: [], message: 'This mock test is already on your calendar.' };
   if (requested?.done && requested.unlocked) return { steps: [requested] };
@@ -36,8 +36,9 @@ export function nextStudyBlock(course, plan, requestedExamId) {
   const future = unfinished.slice(start);
   const next = future[0];
   const limit = future.findIndex(({ key, module }) => booked.has(key) || module !== next.module);
+  const steps = next.exam ? [next] : future.slice(0, limit < 0 ? future.length : limit);
   return {
-    steps: next.exam ? [next] : future.slice(0, limit < 0 ? future.length : limit),
+    steps, moduleEnd: !next.exam && future[steps.length]?.module !== next.module,
     message: requested && requested !== next ? 'Plan the earlier activities to reach ' + requested.exam.title + '.' : '',
   };
 }
@@ -56,36 +57,48 @@ export function slotMinutes({ time }) {
 
 const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
 
-function dateAndTime(slot) {
+export function bookingTimeLabel(slot) {
   return dateLabel.format(new Date(sessionSlot(slot))) + ' at ' + sessionTime(slot);
 }
 
-export function placementIssue(course, plan, keys, slots) {
-  if (!slots.every(canBookSession)) return 'Choose a time in the future.';
-  if (slots.some((slot) => slot.date !== slots[0].date)) return 'Choose an earlier time to fit this group on one day.';
-
-  const start = sessionSlot(slots[0]);
-  const end = sessionSlot(shiftSlot(slots.at(-1), blockMinutes));
+export function placementRules(course, plan, keys, now = new Date()) {
+  let earliest;
+  let latest;
+  let missing = false;
   const relevant = course.filter(({ key, done }) => !done || keys.includes(key));
   const first = relevant.findIndex(({ key, done }) => keys.includes(key) && !done);
   if (first >= 0) {
-    const booked = bookingsByStep(plan);
+    const booked = bookingsByStep(plan, now);
     for (const step of relevant.slice(0, first)) {
       if (step.done) continue;
       const earlier = booked.get(step.key);
-      if (!earlier) return 'Plan the earlier course activities first.';
+      if (!earlier) {
+        missing = true;
+        break;
+      }
       const after = shiftSlot(earlier, blockMinutes);
-      if (sessionSlot(after) > start) return 'Choose a time after the earlier activities finish on ' + dateAndTime(after) + '.';
+      if (!earliest || sessionSlot(after) > sessionSlot(earliest)) earliest = after;
     }
     for (const step of relevant.slice(first + 1)) {
       if (step.done || keys.includes(step.key)) continue;
       const later = booked.get(step.key);
-      if (later && sessionSlot(later) < end) return 'Choose a time before the later activities on ' + dateAndTime(later) + '.';
+      if (later && (!latest || sessionSlot(later) < sessionSlot(latest))) latest = later;
     }
   }
 
-  const collision = plan.some((session) => sessionSlot(session) < end && sessionSlot(shiftSlot(session, blockMinutes)) > start);
-  return collision ? 'This block overlaps another booking. Try a different time.' : '';
+  const intervals = plan.map((session) => [sessionSlot(session), sessionSlot(shiftSlot(session, blockMinutes))]);
+  function issue(slots) {
+    if (!slots.every((slot) => canBookSession(slot, now))) return 'Choose a time in the future.';
+    if (slots.some((slot) => slot.date !== slots[0].date)) return 'Choose an earlier time to fit this group on one day.';
+    if (missing) return 'Plan the earlier course activities first.';
+    const start = sessionSlot(slots[0]);
+    const end = sessionSlot(shiftSlot(slots.at(-1), blockMinutes));
+    if (earliest && start < sessionSlot(earliest)) return 'Choose a time after the earlier activities finish. Earliest start is ' + bookingTimeLabel(earliest) + '.';
+    if (latest && end > sessionSlot(latest)) return 'Choose a time before the later activities on ' + bookingTimeLabel(latest) + '.';
+    const collision = intervals.some(([from, until]) => from < end && until > start);
+    return collision ? 'This block overlaps another booking. Try a different time.' : '';
+  }
+  return { earliest, latest, missing, issue };
 }
 
 export function scheduledStep(step, slot) {

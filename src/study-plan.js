@@ -72,8 +72,8 @@ export function upcoming(sessions, now = new Date()) {
     .sort((a, b) => sessionSlot(a).localeCompare(sessionSlot(b)));
 }
 
-export function canBookSession(session) {
-  return validDay(session.date) && validTime(session.time) && upcoming([session]).length > 0;
+export function canBookSession(session, now = new Date()) {
+  return validDay(session.date) && validTime(session.time) && upcoming([session], now).length > 0;
 }
 
 export function readStudyPlan() {
