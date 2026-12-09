@@ -1,6 +1,7 @@
 import { cartridge, mockTestIcon, navigationArrow } from './artwork.js';
 import { stepIcons } from './learning-map.js';
 import { getMockExam } from './practice/mock-exams.js';
+import { connectStudyBooking } from './study-booking.js';
 import { blockMinutes, bookingKeys, bookingTimeLabel, courseScheduleSteps, nextStudyBlock, placementRules, scheduledStep, slotMinutes } from './study-planner.js';
 import { canBookSession, dateFor, dayKey, describeStudySession, offsetDay, readStudyPlan, saveStudyPlan, sessionSlot, sessionTime } from './study-plan.js';
 
@@ -212,11 +213,13 @@ export function connectStudyCalendar(getProgress, refresh) {
   const title = dialog.querySelector('h2');
   const details = dialog.querySelector('[data-week-details]');
   const moduleContext = dialog.querySelector('[data-week-module]');
+  const bookingArt = dialog.querySelector('[data-booking-art]');
   const openActivity = dialog.querySelector('[data-week-open-activity]');
   const remove = dialog.querySelector('[data-week-remove]');
   const move = dialog.querySelector('[data-week-move]');
   const submit = form.querySelector('[type="submit"]');
   const error = dialog.querySelector('[data-week-error]');
+  const picker = connectStudyBooking(form, () => activePlacement()?.rules);
   let launcher;
   let drag;
   let suppressClick = false;
@@ -328,7 +331,8 @@ export function connectStudyCalendar(getProgress, refresh) {
       const next = course.find(({ key, unlocked }) => unlocked && bookingKeys(session).includes(key));
       title.textContent = module ? 'Scheduled activity' : name;
       moduleContext.textContent = activityContext(context);
-      moduleContext.dataset.module = module?.id ?? 'mock-exam';
+      dialog.dataset.module = module?.id ?? 'mock-exam';
+      bookingArt.innerHTML = activityIcon(context.exam ? 'mock-test' : steps.length === 1 ? steps[0].key.split('/')[0] : '', module);
       details.innerHTML = steps.map(({ label, title: topic }) => `<li>${label} · ${topic}</li>`).join('');
       openActivity.hidden = !next;
       if (next) openActivity.href = next.exam ? '#mock-test/' + session.id : next.href;
@@ -340,7 +344,8 @@ export function connectStudyCalendar(getProgress, refresh) {
       const { step, rules } = activePlacement();
       title.textContent = 'Pick a time';
       moduleContext.textContent = activityContext(step);
-      moduleContext.dataset.module = step.module?.id ?? 'mock-exam';
+      dialog.dataset.module = step.module?.id ?? 'mock-exam';
+      bookingArt.innerHTML = activityIcon(step.kind, step.module);
       details.innerHTML = `<li>${step.label ? step.label + ' · ' : ''}${step.title}</li>`;
       openActivity.hidden = true;
       submit.textContent = 'Schedule';
@@ -354,12 +359,10 @@ export function connectStudyCalendar(getProgress, refresh) {
           ?? { date: dayKey(firstDay), time: '09:00' };
       }
     }
-    date.min = dayKey();
-    date.value = slot.date;
-    time.value = slot.time;
-    checkDialogTime();
+    picker.open(slot);
     dialog.showModal();
     title.focus();
+    picker.scrollToTime();
   }
 
   function slotFor(button) {
@@ -515,14 +518,6 @@ export function connectStudyCalendar(getProgress, refresh) {
     event.preventDefault();
     apply({ date: date.value, time: time.value });
   });
-
-  function checkDialogTime() {
-    const action = activePlacement();
-    error.textContent = action?.rules.issue({ date: date.value, time: time.value }) ?? 'Choose an activity to schedule.';
-  }
-
-  date.addEventListener('change', checkDialogTime);
-  time.addEventListener('change', checkDialogTime);
 
   move.addEventListener('click', () => {
     launcher = undefined;

@@ -116,17 +116,46 @@
       </div>
     </dialog>
     <p class="reset-notice" data-reset-notice role="status"></p>
-    <dialog class="planner" id="planner" aria-labelledby="planner-heading">
+    <dialog class="planner study-booking" id="planner" aria-labelledby="planner-heading">
       <div class="planner-inner">
         <div class="planner-heading">
           <h2 id="planner-heading" tabindex="-1">Schedule activity</h2>
           <button class="button secondary" type="button" data-plan-close>Close</button>
         </div>
         <form id="study-form" class="planner-form">
-          <p class="weekly-booking-module" data-week-module></p>
-          <ul class="weekly-details" data-week-details></ul>
-          <label>Date <input type="date" name="date" required></label>
-          <label>Time <input type="time" name="time" required></label>
+          <div class="booking-activity">
+            <span class="booking-art" data-booking-art aria-hidden="true"></span>
+            <div>
+              <p class="weekly-booking-module" data-week-module></p>
+              <ul class="weekly-details" data-week-details></ul>
+            </div>
+          </div>
+          <input type="hidden" name="date">
+          <input type="hidden" name="time">
+          <div class="booking-picker">
+            <section class="booking-date-panel" aria-labelledby="booking-date-label">
+              <h3 id="booking-date-label">Choose a date</h3>
+              <div class="booking-month-nav">
+                <button class="button secondary" type="button" data-picker-month="-1" aria-label="Previous month"></button>
+                <p id="booking-month" aria-live="polite"></p>
+                <button class="button secondary" type="button" data-picker-month="1" aria-label="Next month"></button>
+              </div>
+              <div class="booking-month-grid" role="grid" aria-labelledby="booking-month" data-picker-dates></div>
+            </section>
+            <section class="booking-time-panel" aria-labelledby="booking-time-label">
+              <h3 id="booking-time-label">Choose a time</h3>
+              <p class="booking-selected-day" data-picker-day></p>
+              <div class="booking-time-list" role="radiogroup" aria-labelledby="booking-time-label" data-picker-times></div>
+              <details class="booking-custom-time" data-picker-custom>
+                <summary>Set an exact time</summary>
+                <div>
+                  <label>Hour <select data-picker-hour></select></label>
+                  <label>Minute <select data-picker-minute></select></label>
+                </div>
+              </details>
+            </section>
+          </div>
+          <p class="booking-summary" data-picker-summary role="status"></p>
           <p class="weekly-booking-error" data-week-error role="status"></p>
           <div class="mode-actions weekly-booking-actions">
             <button class="button primary" type="submit">Schedule</button>

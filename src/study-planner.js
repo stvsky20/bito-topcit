@@ -82,7 +82,12 @@ export function placementRules(course, plan, keys, now = new Date()) {
     }
   }
 
-  const intervals = plan.map((session) => [sessionSlot(session), sessionSlot(shiftSlot(session, blockMinutes))]);
+  const ends = plan.map((session) => shiftSlot(session, blockMinutes));
+  const intervals = plan.map((session, index) => [sessionSlot(session), sessionSlot(ends[index])]);
+  const current = { date: dayKey(now), time: [now.getHours(), now.getMinutes()].map((value) => String(value).padStart(2, '0')).join(':') };
+  function boundaryTimes(day) {
+    return [current, earliest, ...ends].filter((slot) => slot?.date === day).map(({ time }) => time);
+  }
   function issue(slot) {
     if (!canBookSession(slot, now)) return 'Choose a time in the future.';
     if (missing) return 'Plan the earlier course activities first.';
@@ -93,7 +98,7 @@ export function placementRules(course, plan, keys, now = new Date()) {
     const collision = intervals.some(([from, until]) => from < end && until > start);
     return collision ? 'This block overlaps another booking. Try a different time.' : '';
   }
-  return { earliest, latest, missing, issue };
+  return { earliest, latest, missing, issue, boundaryTimes };
 }
 
 export function scheduledStep(step, slot) {
