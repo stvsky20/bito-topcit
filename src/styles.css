@@ -159,16 +159,16 @@ button:not(:disabled) { cursor: pointer; }
 .primary {
   width: min(100%, var(--action-width));
   min-height: 54px;
-  border-block: 0 solid var(--bito-purple);
-  border-bottom: 5px solid var(--bito-purple-edge);
-  background: var(--bito-purple);
+  border-block: 0 solid var(--primary-color, var(--bito-purple));
+  border-bottom: 5px solid var(--primary-edge, var(--bito-purple-edge));
+  background: var(--primary-color, var(--bito-purple));
   color: var(--bito-white);
 }
 
-.primary:hover:not(:disabled) { background: var(--bito-purple-edge); }
+.primary:hover:not(:disabled) { background: var(--primary-edge, var(--bito-purple-edge)); }
 .primary:active:not(:disabled) {
-  border-block: 3px solid var(--bito-purple);
-  border-bottom: 2px solid var(--bito-purple-edge);
+  border-block: 3px solid var(--primary-color, var(--bito-purple));
+  border-bottom: 2px solid var(--primary-edge, var(--bito-purple-edge));
 }
 
 .primary:disabled {

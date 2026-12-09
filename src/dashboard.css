@@ -94,20 +94,25 @@
 .dashboard h2 { font-size: 1.25rem; }
 
 .continue-card {
+  --continue-accent: var(--module-color, var(--bito-purple));
+  --continue-edge: var(--module-edge, var(--bito-purple-edge));
+  --continue-border: color-mix(in srgb, var(--continue-accent) 28%, var(--module-wash, var(--bito-lavender)));
+  --continue-track: color-mix(in srgb, var(--continue-accent) 14%, var(--module-wash, var(--bito-lavender)));
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 178px);
   align-items: center;
   gap: 10px;
-  border-color: var(--bito-border);
-  background: var(--bito-paper);
+  border-color: var(--continue-border);
+  background: var(--module-wash, var(--bito-paper));
 }
 
 .continue-copy { display: grid; justify-items: start; gap: 7px; }
-.continue-copy h2 { font-size: .78rem; font-family: var(--bito-body); font-weight: 800; }
+.continue-copy h2 { font-size: .78rem; font-family: var(--bito-body); font-weight: 800; color: var(--continue-edge); }
 .continue-copy h3 { font: 900 clamp(1.26rem, 2.3vw, 1.8rem)/1.1 var(--bito-display); }
-.continue-subject { color: var(--bito-muted); font-size: .875rem; font-weight: 800; }
+.continue-subject { color: var(--continue-edge); font-size: .875rem; font-weight: 800; }
 .continue-progress { display: grid; gap: 4px; width: min(100%, 260px); color: var(--bito-muted); font-size: .8rem; }
 .dash-cta { width: auto; min-width: 152px; margin-top: 3px; min-height: 48px; }
+.continue-card .dash-cta { --primary-color: var(--continue-accent); --primary-edge: var(--continue-edge); }
 
 .meter {
   width: 100%;
@@ -122,6 +127,10 @@
 .meter::-webkit-progress-bar { background: var(--bito-border); }
 .meter::-webkit-progress-value { border-radius: 10px; background: var(--bito-purple); }
 .meter::-moz-progress-bar { border-radius: 10px; background: var(--bito-purple); }
+.continue-progress .meter { background: var(--continue-track); }
+.continue-progress .meter::-webkit-progress-bar { background: var(--continue-track); }
+.continue-progress .meter::-webkit-progress-value { background: var(--continue-accent); }
+.continue-progress .meter::-moz-progress-bar { background: var(--continue-accent); }
 
 .streak-card {
   --streak-border: #efd8b7;
@@ -256,6 +265,8 @@
 }
 
 .secondary:hover { border-color: var(--bito-purple); }
+.continue-card .secondary { border-color: var(--continue-border); color: var(--continue-edge); }
+.continue-card .secondary:hover { border-color: var(--continue-accent); }
 
 .study-calendar {
   --calendar-track: color-mix(in srgb, var(--bito-lavender) 65%, var(--bito-white));

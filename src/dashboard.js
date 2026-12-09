@@ -22,8 +22,9 @@ function sessionTime({ date, time }) {
 function renderContinue(current) {
   const { module, exam, next, total, done } = current ?? {};
   const title = next?.title ?? 'Course complete';
+  const theme = module?.id ?? (exam ? 'mock-exam' : null);
   return `
-    <section class="dash-panel continue-card" aria-labelledby="continue-heading">
+    <section class="dash-panel continue-card" aria-labelledby="continue-heading"${theme ? ` data-module="${theme}"` : ''}>
       <div class="continue-copy">
         <h2 id="continue-heading" class="eyebrow">Continue learning</h2>
         ${module ? `<p class="continue-subject">${module.title}</p>` : ''}
