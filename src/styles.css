@@ -146,49 +146,6 @@ h2 { font-size: 1.375rem; }
   max-width: none;
 }
 
-.lesson-section { display: grid; gap: 12px; }
-
-.section-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 16px;
-}
-
-.section-heading h2 { font-size: 1.75rem; }
-.section-heading p { color: var(--bito-muted); font-size: .875rem; }
-
-.lesson-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
-}
-
-.lesson-card {
-  display: flex;
-  height: 100%;
-  min-height: 88px;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border: 2px solid var(--bito-border);
-  border-radius: 15px;
-}
-
-.lesson-card[data-state="available"] {
-  border-color: var(--bito-purple);
-  background: var(--bito-lavender);
-}
-
-.lesson-card[data-state="completed"] { background: var(--bito-mint); }
-a.lesson-card:hover { border-color: var(--bito-purple-edge); }
-
-.lesson-copy { display: grid; gap: 2px; }
-.lesson-copy strong { font-size: 1.0625rem; font-weight: 800; }
-.lesson-copy span { color: var(--bito-muted); font-size: .875rem; }
-
-.lesson-card .art,
 .completion-card .art {
   flex: 0 0 auto;
   width: 64px;
@@ -402,7 +359,7 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
 }
 
 @media (max-width: 959px) {
-  .lesson-list, .question-layout, .feedback-layout, .result-layout { grid-template-columns: minmax(0, 1fr); }
+  .question-layout, .feedback-layout, .result-layout { grid-template-columns: minmax(0, 1fr); }
   .question-layout { flex: 1; grid-template-areas: "body" "hint" "action"; grid-template-rows: auto auto 1fr; }
   .feedback-layout { flex: 1; grid-template-areas: "feedback" "encouragement" "action"; grid-template-rows: auto auto 1fr; }
   .result-layout {
@@ -453,10 +410,7 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
   .hero-copy { gap: 7px; }
   .hero-copy .eyebrow { font-size: .688rem; }
   .hero-copy > p:last-child { font-size: .9375rem; }
-  .section-heading h2 { font-size: 1.375rem; }
-  .lesson-list { gap: 12px; }
-  .lesson-card { min-height: 78px; padding: 10px 12px; }
-  .lesson-card .art, .completion-card .art { width: 58px; }
+  .completion-card .art { width: 58px; }
   .primary { width: 100%; }
   .path > .screen-action { width: 100%; margin-top: auto; }
   .question-body > p { font-size: 1rem; }
@@ -660,7 +614,7 @@ fieldset { display: grid; gap: 8px; min-width: 0; }
   .module-card > .art, .module-card > .data-cartridge { width: 58px; flex-basis: 58px; }
   .module-copy h3 { font-size: 1.0625rem; }
   .module-copy p { font-size: .875rem; }
-  .lesson-card .data-cartridge, .completion-card .data-cartridge { width: 58px; }
+  .completion-card .data-cartridge { width: 58px; }
   .lesson-table caption > span { display: block; margin-left: 0; }
   .lesson-table th, .lesson-table td { padding-inline: 6px; }
   .lesson-table { font-size: .8125rem; }

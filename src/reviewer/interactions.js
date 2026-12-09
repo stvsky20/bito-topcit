@@ -1,6 +1,5 @@
 import { escapeHtml } from '../join-example.js';
 import { boards, labs } from './checkpoints.js';
-import { reviewers } from './content.js';
 
 const umlState = new WeakMap();
 
@@ -85,7 +84,7 @@ export function jumpToReviewerSection(main, id, behavior = 'instant') {
   heading.scrollIntoView({ block: 'start', behavior });
 }
 
-export function connectReviewer(main, finish) {
+export function connectReviewer(main, finish, getReview) {
   let active;
 
   function stop(message) {
@@ -188,7 +187,7 @@ export function connectReviewer(main, finish) {
     if (!form) return;
     event.preventDefault();
     const index = form.dataset.reviewCheck;
-    const review = reviewers[form.closest('[data-reviewer]').dataset.reviewer];
+    const review = getReview(form.closest('[data-reviewer]').dataset.reviewer);
     const item = review.checkpoints[index];
     const correct = new FormData(form).get('review-' + index) === String(item.answer);
     feedback(form.querySelector('[data-review-status]'), correct ? item.explanation : 'Try another answer.',

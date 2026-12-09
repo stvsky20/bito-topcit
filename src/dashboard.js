@@ -4,6 +4,7 @@ import { subjects } from './lessons.js';
 import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, saveStudyPlan, streakLength, studyDays, upcoming } from './study-plan.js';
 import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
 import { percentComplete, remainingLabel } from './learning-progress.js';
+import { trailStop } from './learning-map.js';
 
 const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
@@ -113,19 +114,13 @@ function knowledgeMarker(module, state) {
 }
 
 function renderKnowledge({ entries, current, total, done }) {
-  const route = [55, 104, 127, 86, 39, 70, 121];
-  const midpoint = (a, b) => (a + b) / 2;
   const stops = entries.map((entry, index) => {
     const { module, done, total } = entry;
     const next = current === entry;
     const complete = done === total;
-    const x = route[index];
-    const start = index ? `M${midpoint(route[index - 1], x)} 0 Q${x} 25 ${x} 50` : `M${x} 50`;
-    const end = index + 1 < entries.length ? ` Q${x} 75 ${midpoint(x, route[index + 1])} 100` : '';
-    return `<li class="knowledge-stop" data-module="${module.id}" style="--stop-position:${x / 1.6}%">
-      <svg class="knowledge-trail" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="${start}${end}" vector-effect="non-scaling-stroke"/>
-      </svg>
+    const { position, trail } = trailStop(index, entries.length);
+    return `<li class="knowledge-stop" data-module="${module.id}" style="--stop-position:${position}%">
+      ${trail}
       <a class="knowledge-stop-link" data-knowledge-state="${complete ? 'complete' : next ? 'next' : 'upcoming'}"
         ${next ? 'aria-current="step"' : ''} href="#module/${module.id}">
         <div class="knowledge-stop-art">${knowledgeMarker(module, complete ? 'complete' : next ? 'next' : 'upcoming')}</div>
@@ -150,7 +145,7 @@ function renderKnowledge({ entries, current, total, done }) {
       <div class="knowledge-overall">
         <p><strong>${percentComplete(done, total)}%</strong> Course complete</p>
         <progress class="meter" aria-label="Overall course progress" value="${done}" max="${total}"></progress>
-        <p>${done} of ${total} reviewers and quizzes complete</p>
+        <p>${done} of ${total} learning steps complete</p>
       </div>
       <section class="knowledge-next" ${current ? `data-module="${current.module.id}"` : ''} aria-labelledby="knowledge-next-heading">
         ${current ? knowledgeMarker(current.module, 'next') : illustration('celebrate')}

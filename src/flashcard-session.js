@@ -3,7 +3,8 @@ import { readProgressValue as readDraft, writeProgressValue } from './progress-s
 const flashcardSessionPrefix = 'bito.topcit.flashcard-session.';
 
 function draftKey(deck, mode) {
-  return flashcardSessionPrefix + 'modules.' + deck.module.id + '.' + mode;
+  const topic = deck.lesson ? '.topics.' + deck.lesson.id : '';
+  return flashcardSessionPrefix + 'modules.' + deck.module.id + topic + '.' + mode;
 }
 
 function isUnfinished(draft) {
@@ -14,7 +15,7 @@ function isUnfinished(draft) {
 function currentDraft(deck, mode) {
   const saved = readDraft(draftKey(deck, mode));
   // A completed pass stores null so it cannot fall back to its older draft.
-  if (saved !== undefined) return saved;
+  if (saved !== undefined || deck.lesson) return saved;
 
   const ids = new Set([...deck.cards, ...deck.archivedCards].map(({ id }) => id));
   const reviewed = new Set();

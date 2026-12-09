@@ -8,6 +8,7 @@ export const studyKeys = {
   reviews: 'bito.topcit.completed-reviewers',
 };
 const subjectIds = new Set(subjects.map(({ id }) => id));
+const reviewerIds = new Set(subjects.flatMap(({ id, lessons }) => [id, ...lessons.map((lesson) => lesson.id)]));
 export const mockTestKind = 'mock-test';
 
 export function isMockTest(session) {
@@ -74,14 +75,14 @@ export function completeScheduledMockTest(id) {
   if (remaining.length !== sessions.length) saveStudyPlan(remaining);
 }
 
-export function reviewedModules() {
+export function completedReviewers() {
   const saved = read(studyKeys.reviews);
-  return new Set(Array.isArray(saved) ? saved.filter((id) => subjectIds.has(id)) : []);
+  return new Set(Array.isArray(saved) ? saved.filter((id) => reviewerIds.has(id)) : []);
 }
 
 export function completeReviewer(id) {
-  if (!subjectIds.has(id)) return;
-  const reviewed = reviewedModules();
+  if (!reviewerIds.has(id)) return;
+  const reviewed = completedReviewers();
   reviewed.add(id);
   write(studyKeys.reviews, [...reviewed]);
 }
@@ -94,10 +95,14 @@ export function rememberReviewer(id) {
   write(studyKeys.resume, { reviewer: id });
 }
 
+export function rememberFlashcards(id) {
+  write(studyKeys.resume, { flashcards: id });
+}
+
 export function lastLearningActivity() {
   const saved = read(studyKeys.resume);
   if (typeof saved === 'string') return { quiz: saved };
-  return { reviewer: saved?.reviewer };
+  return { reviewer: saved?.reviewer, flashcards: saved?.flashcards };
 }
 
 export function studyDays() {

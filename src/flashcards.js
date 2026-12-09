@@ -85,6 +85,20 @@ export const flashcardDecks = modules.map((module) => ({
   archivedCards: archivedCardsBySubject[module.id] ?? [],
   previousDecks: previousDecksByModule[module.id] ?? [],
 }));
+
+export const topicFlashcardDecks = new Map(modules.flatMap((module) => module.lessons.map((lesson) => [lesson.id, {
+  module, lesson, cards: lesson.questions, archivedCards: [], previousDecks: previousDecksByModule[module.id] ?? [],
+}])));
+
+export function flashcardLink(deck, mode = 'all') {
+  return '#flashcards/' + deck.module.id + (deck.lesson ? '/' + deck.lesson.id : '') + (mode === 'marked' ? '/marked' : '');
+}
+
+function deckBackLink(deck) {
+  const href = deck.lesson ? '#module/' + deck.module.id : '#flashcards';
+  return `<a class="back-link" href="${href}">${navigationArrow('left')} ${deck.lesson ? 'Module path' : 'All decks'}</a>`;
+}
+
 const flashcardKey = 'bito.topcit.flashcard-progress';
 
 function savedRatings() {
@@ -98,10 +112,9 @@ function deckRatings(deck) {
   return Object.assign({}, ...deck.previousDecks.map((previous) => saved[previous]), saved[id]);
 }
 
-function cardRatings(deck) {
+export function reviewedCardCount(deck) {
   const saved = deckRatings(deck);
-  return new Map(deck.cards.flatMap(({ id: cardId }) =>
-    ['known', 'again'].includes(saved[cardId]) ? [[cardId, saved[cardId]]] : []));
+  return deck.cards.filter(({ id }) => ['known', 'again'].includes(saved[id])).length;
 }
 
 export function markedFlashcards(deck) {
@@ -118,8 +131,7 @@ export function storeFlashcardRating(deck, card, rating) {
 export function flashcardsMarkup() {
   const decks = flashcardDecks.map((deck) => {
     const { module, cards } = deck;
-    const ratings = cardRatings(deck);
-    const reviewed = ratings.size;
+    const reviewed = reviewedCardCount(deck);
     const marked = markedFlashcards(deck).length;
     const unfinished = loadReviewDraft(deck, 'all');
     const markedDraft = loadReviewDraft(deck, 'marked');
@@ -158,11 +170,11 @@ export function reviewChoiceMarkup({ deck, mode, cards, draft, notice }) {
 
   return `
     <section class="flash-review" aria-labelledby="screen-heading">
-      <a class="back-link" href="#flashcards">${navigationArrow('left')} All decks</a>
+      ${deckBackLink(deck)}
       <div class="flash-summary">
         <div class="flashcards-heading">
           <p class="eyebrow">${label}</p>
-          <h1 id="screen-heading" tabindex="-1">${deck.module.title}</h1>
+          <h1 id="screen-heading" tabindex="-1">${deck.lesson?.title ?? deck.module.title}</h1>
           ${draft
             ? '<p>You have an unfinished review. Continue where you left off or start a new pass.</p>'
             : `<p>${cardCount}. Try to recall each answer, then reveal it to check.</p>`}
@@ -183,15 +195,14 @@ export function reviewChoiceMarkup({ deck, mode, cards, draft, notice }) {
 }
 
 export function reviewMarkup({ deck, mode, cards, index, revealed, shuffled, rated }) {
-  const { module } = deck;
   const card = cards[index];
   const forward = rated.has(card.id) ? 'Next' : 'Skip';
   return `
     <section class="flash-review" aria-labelledby="screen-heading">
-      <a class="back-link" href="#flashcards">${navigationArrow('left')} All decks</a>
+      ${deckBackLink(deck)}
       <div class="flashcards-heading">
         <p class="eyebrow">${mode === 'marked' ? 'Marked flashcards' : 'Flashcards'}${shuffled ? ' · Shuffled' : ''}</p>
-        <h1 id="screen-heading" tabindex="-1">${module.title}</h1>
+        <h1 id="screen-heading" tabindex="-1">${deck.lesson?.title ?? deck.module.title}</h1>
       </div>
       ${activityProgress({
         label: 'Flashcard review progress', value: rated.size, total: cards.length, status: `${rated.size} / ${cards.length} reviewed`,
@@ -251,15 +262,15 @@ export function tossFlashcard(stack, outgoing, previous) {
   ], { duration: 180, easing });
 }
 
-export function reviewResultMarkup({ deck, mode, cards, again }) {
+export function reviewResultMarkup({ deck, mode, cards, again }, quizReady) {
   const known = cards.length - again.length;
   const label = (count) => count === 1 ? '1 card' : count + ' cards';
   return `
     <section class="flash-review" aria-labelledby="screen-heading">
-      <a class="back-link" href="#flashcards">${navigationArrow('left')} All decks</a>
+      ${deckBackLink(deck)}
       <div class="flash-summary">
         <div class="flashcards-heading">
-          <p class="eyebrow">${deck.module.title}</p>
+          <p class="eyebrow">${deck.lesson?.title ?? deck.module.title}</p>
           <h1 id="screen-heading" tabindex="-1">Review complete</h1>
           <p>${label(cards.length)} reviewed in this pass.</p>
         </div>
@@ -273,11 +284,11 @@ export function reviewResultMarkup({ deck, mode, cards, again }) {
         ${again.length
           ? mode === 'marked'
             ? '<button type="button" class="button primary" data-review="retry">Study marked cards</button>'
-            : `<a class="button primary" href="#flashcards/${deck.module.id}/marked">Study marked cards</a>`
+            : `<a class="button ${quizReady ? 'secondary' : 'primary'}" href="${flashcardLink(deck, 'marked')}">Study marked cards</a>`
           : mode === 'all'
             ? '<button type="button" class="button secondary" data-review="restart">Review entire deck</button>'
-            : `<a class="button secondary" href="#flashcards/${deck.module.id}">Review entire deck</a>`}
-        <a class="button ${again.length ? 'secondary' : 'primary'}" href="#module/${deck.module.id}">Go to quizzes</a>
+            : `<a class="button secondary" href="${flashcardLink(deck)}">Review entire deck</a>`}
+        <a class="button ${!quizReady && again.length ? 'secondary' : 'primary'}" href="${quizReady ? '#lesson/' + deck.lesson.id : '#module/' + deck.module.id}">${quizReady ? 'Take quiz' : 'Back to module path'}</a>
       </div>
     </section>`;
 }

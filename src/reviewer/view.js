@@ -4,7 +4,7 @@ import { escapeHtml } from '../join-example.js';
 import { renderFigure } from '../practice/figures.js';
 import { reviewerArt, reviewerDiagram } from './art.js';
 import { boards, labs } from './checkpoints.js';
-import { reviewers } from './content.js';
+import { topicReviewer } from './topics.js';
 
 function labMarkup(id) {
   const lab = labs[id];
@@ -79,11 +79,12 @@ function reviewBlock(block) {
   return `<${tag} class="reviewer-prose-list">${block.items.map((item) => `<li>${reviewInline(item)}</li>`).join('')}</${tag}>`;
 }
 
-export function reviewerMarkup(module, finished) {
-  const review = reviewers[module.id];
+export function reviewerMarkup(module, finished, lesson, finishLabel) {
+  const review = topicReviewer(module, lesson);
+  const reviewerId = lesson?.id ?? module.id;
   const outline = review.sections.map(({ art, title }, index) => {
     const id = 'section-' + (index + 1);
-    return `<li><a href="#reviewer/${module.id}/${id}" data-reviewer-section="${id}">
+    return `<li><a href="#reviewer/${reviewerId}/${id}" data-reviewer-section="${id}">
       ${reviewerArt(art)}
       <span>${escapeHtml(title)}</span>
       ${navigationArrow()}
@@ -104,8 +105,8 @@ export function reviewerMarkup(module, finished) {
     </section>`;
   }).join('');
 
-  return `<article class="reviewer-page" data-reviewer="${module.id}" aria-labelledby="screen-heading">
-    <a class="back-link" href="#module/${module.id}">${navigationArrow('left')} Module overview</a>
+  return `<article class="reviewer-page" data-reviewer="${reviewerId}" aria-labelledby="screen-heading">
+    <a class="back-link" href="#module/${module.id}">${navigationArrow('left')} Module path</a>
     <div class="reviewer-dock">
       ${activityProgress({ label: 'Reviewer reading progress', value: 0, total: 100, status: '0% read', context: 'Reading progress' })}
       <button class="button secondary reviewer-top" type="button" aria-label="Back to top" data-reviewer-top hidden>
@@ -115,10 +116,10 @@ export function reviewerMarkup(module, finished) {
     </div>
     <header class="reviewer-hero">
       <div>
-        <p class="eyebrow">Module ${module.number} reviewer</p>
-        <h1 id="screen-heading" tabindex="-1">${module.title}</h1>
+        <p class="eyebrow">${module.title} · Reviewer</p>
+        <h1 id="screen-heading" tabindex="-1">${lesson?.title ?? module.title}</h1>
         <p>${review.intro}</p>
-        <p class="reviewer-time">5–10 minutes with checkpoints</p>
+        <p class="reviewer-time">${lesson ? 'Reading and checkpoints' : '5–10 minutes with checkpoints'}</p>
       </div>
       ${cartridge(module, 'available')}
     </header>
@@ -129,7 +130,7 @@ export function reviewerMarkup(module, finished) {
       </nav>
       ${sections}
       <div class="screen-action">
-        <button type="button" class="button primary" data-finish-review="${module.id}">${finished ? 'Back to quizzes' : 'Finish review and see quizzes'}</button>
+        <button type="button" class="button primary" data-finish-review="${reviewerId}">${finished ? 'Back to module path' : finishLabel ?? 'Finish review'}</button>
       </div>
     </div>
   </article>`;

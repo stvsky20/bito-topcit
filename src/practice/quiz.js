@@ -46,7 +46,7 @@ export function quizQuestionMarkup(attempt) {
   const selected = attempt.selections[attempt.questionIndex];
   return `
     <section class="lesson-screen quiz-question" aria-labelledby="screen-heading">
-      ${quizHeading(attempt, `<a class="back-link" href="#module/${attempt.module.id}">${navigationArrow('left')} All quizzes</a>`)}
+      ${quizHeading(attempt, `<a class="back-link" href="#module/${attempt.module.id}">${navigationArrow('left')} Module path</a>`)}
       ${quizPosition(attempt)}
       <div class="question-layout">
         <div class="question-body">
@@ -120,8 +120,8 @@ export function quizResultMarkup({ module, lesson, answers }) {
           </div>
         </div>
         <div class="screen-action mode-actions">
-          <a class="button primary" href="#module/${module.id}">Back to quizzes</a>
-          <a class="button secondary" href="#flashcards/${module.id}">Review flashcards</a>
+          <a class="button primary" href="#module/${module.id}">Back to module path</a>
+          <a class="button secondary" href="#flashcards/${module.id}/${lesson.id}">Review flashcards</a>
           <button class="button secondary" type="button" data-action="quiz-restart">Try again</button>
         </div>
       </div>

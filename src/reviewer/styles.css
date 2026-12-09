@@ -1,17 +1,3 @@
-.module-reviewer {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border: 2px solid var(--bito-border);
-  border-bottom-width: 4px;
-  border-radius: 16px;
-  background: var(--bito-lavender);
-}
-.module-reviewer > .data-cartridge, .module-reviewer > .art { width: 58px; }
-.module-reviewer p { color: var(--bito-muted); font-size: .875rem; }
-
 .reviewer-page {
   display: grid;
   align-content: start;
@@ -270,9 +256,6 @@ ol.reviewer-prose-list { list-style: decimal outside; }
 .uml-slot[data-filled="true"] { border-style: solid; color: var(--outcome-ink, var(--bito-purple-edge)); }
 
 @media (max-width: 590px) {
-  .module-reviewer { grid-template-columns: 44px minmax(0, 1fr); }
-  .module-reviewer > .data-cartridge, .module-reviewer > .art { width: 44px; }
-  .module-reviewer > .button { grid-column: 1 / -1; justify-self: start; }
   .reviewer-page { padding-block: 16px 35px; gap: 14px; }
   .reviewer-hero { grid-template-columns: minmax(0, 1fr) 62px; gap: 7px; }
   .reviewer-content { gap: 18px; }
