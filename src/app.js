@@ -10,6 +10,7 @@ import { connectAccount } from './account.js';
 import { activityProgress, connectActivityProgress } from './activity-progress.js';
 import { cartridge, illustration, navigationArrow } from './artwork.js';
 import { connectStudyPlanner, dashboardMarkup } from './dashboard.js';
+import { connectDashboardNavigation } from './dashboard-navigation.js';
 import { connectStudyCalendar } from './study-calendar.js';
 import { completeReviewer, completedReviewers, lastLearningActivity, recordStudyDay, rememberFlashcards, rememberLesson, rememberReviewer } from './study-plan.js';
 import { learningProgress, moduleProgress, percentComplete, remainingLabel, topicProgress } from './learning-progress.js';
@@ -22,7 +23,7 @@ import { connectMockTest } from './practice/mock-test.js';
 import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
 import { reviewerMarkup } from './reviewer/view.js';
 import { topicReviewer } from './reviewer/topics.js';
-import { flashcardDecks, flashcardLink, flashcardsMarkup, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating, topicFlashcardDecks, tossFlashcard } from './flashcards.js';
+import { flashcardDecks, flashcardLink, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating, topicFlashcardDecks, tossFlashcard } from './flashcards.js';
 import { loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
 import { isCurrentProgressStorageKey, readProgressValue, writeProgressValue } from './progress-storage.js';
 
@@ -41,6 +42,7 @@ let completed;
 let attempt;
 let review;
 let disconnectActivityProgress;
+let dashboardNavigation;
 
 function readProgress() {
   const saved = readProgressValue(progressKey);
@@ -70,6 +72,8 @@ function reviewerTarget(id) {
 
 function renderScreen(markup, { focus = true, module, title } = {}) {
   disconnectActivityProgress?.();
+  dashboardNavigation?.disconnect();
+  dashboardNavigation = undefined;
   main.innerHTML = markup;
   const onDashboard = !module;
   rail.hidden = !onDashboard;
@@ -97,10 +101,10 @@ function renderHero(label, title, description) {
     </div>`;
 }
 
-function selectDashboardLink(section) {
+function selectDashboardLink(section, current = 'page') {
   for (const link of dashboardLinks) {
     if (link.dataset.dashboardLink === section) {
-      link.setAttribute('aria-current', ['home', 'flashcards', 'mock-test'].includes(section) ? 'page' : 'location');
+      link.setAttribute('aria-current', current);
     } else {
       link.removeAttribute('aria-current');
     }
@@ -108,19 +112,19 @@ function selectDashboardLink(section) {
 }
 
 function renderDashboard(section, focus, scrollToSection) {
-  const progress = learningProgress(completed, completedReviewers(), lastLearningActivity());
-  renderScreen(dashboardMarkup(progress), { focus: focus && section === 'home' });
-  selectDashboardLink(section);
-  if (section !== 'home' && scrollToSection) {
-    const heading = document.getElementById(section);
-    if (focus) heading.focus({ preventScroll: true });
-    heading.scrollIntoView();
+  if (!dashboardNavigation || !focus) {
+    const progress = learningProgress(completed, completedReviewers(), lastLearningActivity());
+    renderScreen(dashboardMarkup(progress), { focus: false });
+    dashboardNavigation = connectDashboardNavigation(main.querySelector('.dashboard'), rail,
+      (active) => selectDashboardLink(active, 'location'));
   }
-}
-
-function renderDecks(focus) {
-  renderScreen(flashcardsMarkup(), { focus, title: 'Flashcards' });
-  selectDashboardLink('flashcards');
+  if (scrollToSection) {
+    const heading = document.getElementById(section === 'home' ? 'screen-heading' : section);
+    if (focus) heading.focus({ preventScroll: true });
+    if (section === 'home') window.scrollTo(0, 0);
+    else heading.scrollIntoView({ block: 'start' });
+    dashboardNavigation.update();
+  }
 }
 
 function openReview(deck, mode, focus = true, notice) {
@@ -397,7 +401,7 @@ function renderRoute(focus = true, scrollToSection = focus) {
     return;
   }
 
-  if (fragment === 'flashcards') {
+  if (fragment === 'flashcards' && id) {
     const topicDeck = topicFlashcardDecks.get(detail);
     const deck = topicDeck?.module.id === id ? topicDeck : flashcardDecks.find(({ module }) => module.id === id);
     if (deck) {
@@ -411,8 +415,8 @@ function renderRoute(focus = true, scrollToSection = focus) {
       }
       openReview(deck, (deck.lesson ? mode : detail) === 'marked' ? 'marked' : 'all', focus);
     } else {
-      if (id) history.replaceState(null, '', '#flashcards');
-      renderDecks(focus);
+      history.replaceState(null, '', '#flashcards');
+      renderDashboard('flashcards', focus, scrollToSection);
     }
     return;
   }
@@ -448,7 +452,7 @@ function renderRoute(focus = true, scrollToSection = focus) {
   }
 
   if (id) history.replaceState(null, '', '#home');
-  const section = fragment === 'study-plan' ? 'study-plan'
+  const section = ['study-plan', 'flashcards'].includes(fragment) ? fragment
     : ['knowledge-zone', 'learn'].includes(fragment) ? 'knowledge-zone' : 'home';
   renderDashboard(section, focus, scrollToSection);
 }
@@ -569,6 +573,8 @@ connectAccount((signedIn, accountChanged) => {
   completed = attempt = review = undefined;
   stopReviewerLab();
   disconnectActivityProgress?.();
+  dashboardNavigation?.disconnect();
+  dashboardNavigation = undefined;
   document.querySelector('#planner').close();
   document.querySelector('#account-dialog').close();
   main.replaceChildren();

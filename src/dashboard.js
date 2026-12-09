@@ -5,6 +5,7 @@ import { dateFor, dayKey, isMockTest, mockTestKind, offsetDay, readStudyPlan, sa
 import { showStudyMonth, studyScheduleMarkup, suggestedStudyDate } from './study-calendar.js';
 import { percentComplete, remainingLabel } from './learning-progress.js';
 import { trailStop } from './learning-map.js';
+import { flashcardsMarkup } from './flashcards.js';
 
 const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
 const weekday = new Intl.DateTimeFormat('en', { weekday: 'short' });
@@ -140,7 +141,7 @@ function renderKnowledge({ entries, current, total, done }) {
 
   const next = current?.next;
   return `<section class="knowledge-section" aria-labelledby="knowledge-zone">
-    <h2 id="knowledge-zone" tabindex="-1">Knowledge zone</h2>
+    <h2 id="knowledge-zone" tabindex="-1" data-dashboard-section="knowledge-zone">Knowledge zone</h2>
     <div class="knowledge-summary">
       <div class="knowledge-overall">
         <p><strong>${percentComplete(done, total)}%</strong> Course complete</p>
@@ -164,9 +165,9 @@ export function dashboardMarkup(progress, now = new Date()) {
   const { sessions, starter } = readStudyPlan(now);
   const future = upcoming(sessions, now);
   const studied = studyDays();
-  return `<div class="dashboard">
+  return `<div class="dashboard" id="home">
     <div class="dashboard-heading">
-      <h1 id="screen-heading" tabindex="-1">Study dashboard</h1>
+      <h1 id="screen-heading" tabindex="-1" data-dashboard-section="home">Study dashboard</h1>
       <time datetime="${dayKey(now)}">${fullDate.format(now)}</time>
     </div>
     <div class="dashboard-grid">
@@ -176,6 +177,7 @@ export function dashboardMarkup(progress, now = new Date()) {
       ${renderUpcoming(future)}
     </div>
     ${renderKnowledge(progress)}
+    ${flashcardsMarkup()}
   </div>`;
 }
 

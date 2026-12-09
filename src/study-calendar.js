@@ -83,7 +83,7 @@ export function studyScheduleMarkup(now, sessions, starter, studied) {
     <section class="dash-panel plan-card" aria-labelledby="study-plan">
       <div class="dash-panel-heading">
         <div>
-          <h2 id="study-plan" tabindex="-1">Study schedule</h2>
+          <h2 id="study-plan" tabindex="-1" data-dashboard-section="study-plan">Study schedule</h2>
           <p>${summary}</p>
         </div>
         <button id="open-planner" class="button secondary" type="button" data-open-planner>${starter ? 'Edit starter plan' : 'Plan a session'}</button>

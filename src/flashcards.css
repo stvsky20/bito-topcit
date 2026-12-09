@@ -8,15 +8,16 @@
 .mode-actions .button { min-height: 48px; }
 .mode-actions .primary { width: auto; min-width: 152px; }
 
-.flashcards-page {
+.flashcards-section {
   display: grid;
   align-content: start;
-  gap: 24px;
+  gap: 14px;
 }
 
 .flashcards-heading { display: grid; gap: 7px; }
 .flashcards-heading > p:not(.eyebrow) { color: var(--bito-muted); }
-.flash-deck h2 { font-size: 1.25rem; }
+.flashcards-section h2 { font-size: 1.45rem; }
+.flash-deck h3 { font: 900 1.25rem/1.2 var(--bito-display); }
 
 .flash-review {
   display: grid;

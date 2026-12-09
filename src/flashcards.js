@@ -141,7 +141,7 @@ export function flashcardsMarkup() {
           ${cartridge(module, reviewed === cards.length ? 'completed' : 'available')}
           <div class="module-copy">
             <p class="eyebrow module-number">Module ${module.number}</p>
-            <h2>${module.title}</h2>
+            <h3>${module.title}</h3>
             <p>${cards.length} cards</p>
             <span class="module-progress">${reviewed} of ${cards.length} reviewed</span>
             ${unfinished ? `<span class="deck-resume">Unfinished review · Card ${unfinished.index + 1} of ${unfinished.cards.length}</span>` : ''}
@@ -154,9 +154,9 @@ export function flashcardsMarkup() {
   }).join('');
 
   return `
-    <section class="flashcards-page" aria-labelledby="screen-heading">
+    <section class="flashcards-section" aria-labelledby="flashcards">
       <div class="flashcards-heading">
-        <h1 id="screen-heading" tabindex="-1">Review flashcards</h1>
+        <h2 id="flashcards" tabindex="-1" data-dashboard-section="flashcards">Flashcards</h2>
         <p>Recall each answer before you reveal it.</p>
       </div>
       <ol class="module-list" role="list">${decks}</ol>

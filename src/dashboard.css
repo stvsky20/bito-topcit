@@ -63,6 +63,7 @@
 }
 
 .dashboard { display: grid; gap: 23px; }
+.dashboard [data-dashboard-section] { scroll-margin-top: var(--dashboard-anchor-offset, 12px); }
 
 .dashboard-heading,
 .dash-panel-heading {
@@ -730,8 +731,7 @@
   .knowledge-next { gap: 11px; padding: 12px; }
 }
 
-.knowledge-section > h2:focus,
-#study-plan:focus {
+.dashboard [data-dashboard-section]:not(h1):focus {
   width: fit-content;
   border-radius: 4px;
   outline: 2px solid var(--bito-purple-edge);
@@ -827,7 +827,6 @@
   .dashboard-rail svg { width: 16px; height: 16px; }
   .dashboard-rail .mock-test-art { width: 19px; height: 19px; }
   .on-dashboard main { width: calc(100% - 32px); min-height: auto; padding-block: 20px 38px; }
-  .dashboard h2[id] { scroll-margin-top: 120px; }
 }
 
 @media (max-width: 440px) {
@@ -854,5 +853,4 @@
 
 @media (max-width: 760px) {
   .app-version { margin: 0 0 0 8px; }
-  .dashboard h2[id] { scroll-margin-top: 140px; }
 }
