@@ -19,11 +19,14 @@ import { lockIcon, modulePathMarkup } from './learning-map.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { answerOptions, quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
+import { assessmentQuestions } from './practice/assessment-content.js';
+import { gradedCode, readResponse, responseComplete } from './practice/assessment-answer.js';
 import { showCurrentQuestionTile, updateQuestionNavigator } from './practice/question-nav.js';
 import { connectMockTest } from './practice/mock-test.js';
 import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
 import { reviewerMarkup } from './reviewer/view.js';
 import { topicReviewer } from './reviewer/topics.js';
+import { createLabRun } from './reviewer/runtime.js';
 import { flashcardDecks, flashcardLink, flashcardLock, markedFlashcards, reviewChoiceMarkup, reviewMarkup, reviewResultMarkup, storeFlashcardRating, topicFlashcardDecks, tossFlashcard } from './flashcards.js';
 import { loadReviewDraft, saveReviewDraft, shuffleCards } from './flashcard-session.js';
 import { isCurrentProgressStorageKey, readProgressValue, writeProgressValue } from './progress-storage.js';
@@ -41,6 +44,7 @@ const lessonById = new Map(modules.flatMap((module) =>
   [...module.lessons, ...(module.legacyLessons ?? [])].map((lesson) => [lesson.id, { module, lesson }])));
 let completed;
 let attempt;
+let quizRun;
 let review;
 let disconnectActivityProgress;
 let dashboardNavigation;
@@ -84,6 +88,9 @@ function reviewerTarget(id) {
 }
 
 function renderScreen(markup, { focus = true, module, title } = {}) {
+  stopReviewerLab();
+  quizRun?.cancel();
+  quizRun = undefined;
   disconnectActivityProgress?.();
   dashboardNavigation?.disconnect();
   dashboardNavigation = undefined;
@@ -407,7 +414,7 @@ function advanceQuiz() {
 function renderRoute(focus = true, scrollToSection = focus) {
   if (!completed) return;
   const [fragment, id, detail, mode, tail] = window.location.hash.slice(1).split('/');
-  stopReviewerLab();
+  mockTest.leave();
   attempt = undefined;
   review = undefined;
 
@@ -466,7 +473,8 @@ function renderRoute(focus = true, scrollToSection = focus) {
         return renderCourseLock(target.lesson.title, entry.unlocked ? 'Finish this module to unlock this extra exercise.' : entry.lockedDetail, course, focus);
       }
       if (isUnlocked(target.module, target.lesson)) {
-        attempt = { module: target.module, lesson: target.lesson, hintOpen: false };
+        const lesson = target.lesson.questions ? { ...target.lesson, questions: assessmentQuestions(target.lesson) } : target.lesson;
+        attempt = { module: target.module, lesson, hintOpen: false };
         if (target.lesson.questions && !completed.has(id)) rememberLesson(id);
         if (target.lesson.questions) startQuiz(focus);
         else renderQuestion();
@@ -494,26 +502,67 @@ function renderRoute(focus = true, scrollToSection = focus) {
   renderDashboard(section, focus, scrollToSection);
 }
 
-main.addEventListener('change', ({ target }) => {
-  if (target.name !== 'answer') return;
-  main.querySelector('#check-answer').disabled = false;
-  if (attempt?.selections) attempt.selections[attempt.questionIndex] = Number(target.value);
-});
+function captureQuizSelection({ target }) {
+  const form = target.closest('#answer-form');
+  if (!attempt || !form || quizRun) return;
+  const button = main.querySelector('#check-answer');
+  if (!attempt.selections) {
+    if (target.name === 'answer') button.disabled = false;
+    return;
+  }
+  const item = attempt.lesson.questions[attempt.questionIndex];
+  const selected = readResponse(form, item, 'answer');
+  attempt.selections[attempt.questionIndex] = selected;
+  button.disabled = !responseComplete(item, selected);
+}
+
+for (const type of ['input', 'change', 'assessment:change']) main.addEventListener(type, captureQuizSelection);
+
+async function submitQuizResponse(form) {
+  const { lesson, questionIndex, answers, module } = attempt;
+  const item = lesson.questions[questionIndex];
+  let selected = readResponse(form, item, 'answer');
+  if (!responseComplete(item, selected) || answers[questionIndex] !== null || quizRun) return;
+  if (item.type === 'code') {
+    const button = main.querySelector('#check-answer');
+    const editor = form.querySelector('textarea');
+    const status = form.querySelector('[data-assessment-status]');
+    status.hidden = false;
+    status.textContent = 'Checking your code…';
+    button.disabled = true;
+    editor.readOnly = true;
+    let run;
+    try {
+      run = createLabRun(item.lab, selected.source);
+      quizRun = run;
+      const result = await run.result;
+      if (quizRun !== run) return;
+      selected = gradedCode(item, selected, result);
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        status.textContent = 'The code engine could not load. Try again.';
+        button.disabled = false;
+        editor.readOnly = false;
+      }
+      return;
+    } finally {
+      if (quizRun === run) quizRun = undefined;
+    }
+  }
+  answers[questionIndex] = selected;
+  renderScreen(quizFeedbackMarkup(attempt), { module });
+}
 
 main.addEventListener('submit', (event) => {
   if (event.target.id !== 'answer-form' || !attempt) return;
   event.preventDefault();
+  if (attempt.lesson.questions) {
+    void submitQuizResponse(event.target);
+    return;
+  }
   const answer = new FormData(event.target).get('answer');
   if (answer === null) return;
   const selected = Number(answer);
-  if (attempt.lesson.questions) {
-    const item = attempt.lesson.questions[attempt.questionIndex];
-    if (!Object.hasOwn(item.choices, selected) || attempt.answers[attempt.questionIndex] !== null) return;
-    attempt.answers[attempt.questionIndex] = selected;
-    renderScreen(quizFeedbackMarkup(attempt), { module: attempt.module });
-    return;
-  }
-
   const choice = attempt.lesson.choices[selected];
   if (!choice) return;
 
@@ -607,6 +656,9 @@ connectAccount((signedIn, accountChanged) => {
     return;
   }
   completed = attempt = review = undefined;
+  quizRun?.cancel();
+  quizRun = undefined;
+  mockTest.leave(false);
   stopReviewerLab();
   disconnectActivityProgress?.();
   dashboardNavigation?.disconnect();

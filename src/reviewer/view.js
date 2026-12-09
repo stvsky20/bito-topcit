@@ -6,15 +6,14 @@ import { reviewerArt, reviewerDiagram } from './art.js';
 import { boards, labs } from './checkpoints.js';
 import { topicReviewer } from './topics.js';
 
-function labMarkup(id) {
-  const lab = labs[id];
+export function labMarkup(id, { lab = labs[id], source = lab.code, assessment = false } = {}) {
   const name = { java: 'Java', python: 'Python', sql: 'SQLite' }[lab.language];
-  return `<section class="reviewer-check reviewer-lab" data-lab="${id}">
+  return `<section class="reviewer-check reviewer-lab" data-lab="${id}"${assessment ? ' data-assessment-exercise' : ''}>
     <div class="reviewer-title">${reviewerArt('terminal')}<h3>${lab.title}</h3></div>
-    <p>${reviewInline(lab.task)}</p>
+    ${lab.task ? `<p>${reviewInline(lab.task)}</p>` : ''}
     <label class="reviewer-editor-label" for="code-${id}">${name} editor</label>
     <textarea id="code-${id}" spellcheck="false" autocomplete="off" autocapitalize="off"
-      maxlength="8000" rows="${Math.min(13, lab.code.split('\n').length + 1)}">${escapeHtml(lab.code)}</textarea>
+      maxlength="8000" rows="${Math.min(assessment ? 9 : 13, lab.code.split('\n').length + 1)}">${escapeHtml(source)}</textarea>
     <p class="reviewer-note">${lab.note}</p>
     <div class="mode-actions">
       <button type="button" class="button primary" data-run-lab>Run code</button>
@@ -26,25 +25,28 @@ function labMarkup(id) {
   </section>`;
 }
 
-function umlMarkup(id) {
-  const board = boards[id];
-  return `<section class="reviewer-check reviewer-uml" data-uml="${id}">
+export function umlMarkup(id, { board = boards[id], placed = [], assessment = false } = {}) {
+  const layout = board.layout ?? id;
+  return `<section class="reviewer-check reviewer-uml" data-uml="${id}"${assessment ? ' data-assessment-exercise' : ''}>
     <div class="reviewer-title">${reviewerArt('diagram')}<h3>${board.title}</h3></div>
-    <p>${board.prompt}</p>
-    <p class="reviewer-note">Drag a class into a slot, or select it and then choose a slot.</p>
-    <div class="uml-bank" role="group" aria-label="Class cards">
+    ${board.prompt ? `<p>${board.prompt}</p>` : ''}
+    <p class="reviewer-note">Drag a tile into a slot, or select a tile and then choose a slot.</p>
+    <div class="uml-bank" role="group" aria-label="Diagram tiles">
       ${board.tiles.map((tile) => `<button type="button" class="uml-tile" data-uml-tile="${tile.id}"
-        aria-pressed="false" draggable="true"><strong>${tile.label}</strong><span>${tile.note}</span></button>`).join('')}
+        aria-pressed="false" data-placed="${placed.includes(tile.id)}"><strong>${tile.label}</strong><span>${tile.note}</span></button>`).join('')}
     </div>
-    <div class="uml-board" data-layout="${id}">
-      ${board.slots.map((slot, index) => `
-        ${id === 'software' && index === 1 ? '<span class="uml-branch" aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="m7 1 6 8H1Z"/><path d="M7 9v7"/></svg></span>' : ''}
-        <button type="button" class="uml-slot" data-uml-slot="${slot.id}" data-filled="false">
-          <span>${slot.label}</span><strong>Place a class</strong>
-        </button>`).join('')}
+    <div class="uml-board" data-layout="${layout}">
+      ${board.slots.map((slot, index) => {
+        const tile = board.tiles.find(({ id: tileId }) => tileId === placed[index]);
+        return `
+        ${layout === 'software' && index === 1 ? '<span class="uml-branch" aria-hidden="true"><svg width="14" height="16" viewBox="0 0 14 16"><path d="m7 1 6 8H1Z"/><path d="M7 9v7"/></svg></span>' : ''}
+        <button type="button" class="uml-slot" data-uml-slot="${slot.id}" data-filled="${Boolean(tile)}" data-placed-tile="${tile?.id ?? ''}">
+          <span>${slot.label}</span><strong>${tile?.label ?? 'Place a tile'}</strong>
+        </button>`;
+      }).join('')}
     </div>
     <div class="mode-actions">
-      <button type="button" class="button primary" data-check-uml>Check diagram</button>
+      ${assessment ? '' : '<button type="button" class="button primary" data-check-uml>Check diagram</button>'}
       <button type="button" class="button secondary" data-reset-uml>Reset</button>
     </div>
     <p class="reviewer-feedback" data-uml-status role="status" hidden></p>

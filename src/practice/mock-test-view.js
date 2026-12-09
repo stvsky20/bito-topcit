@@ -2,7 +2,8 @@ import { activityProgress, progressRing } from '../activity-progress.js';
 import { mockTestIcon, navigationArrow } from '../artwork.js';
 import { escapeHtml } from '../join-example.js';
 import { dateFor } from '../study-plan.js';
-import { answerOptions, questionContent } from './quiz.js';
+import { questionContent, responseMarkup } from './quiz.js';
+import { answerDisplay, correctAnswerText, correctResponse, responseText } from './assessment-answer.js';
 import { solutionMaterial } from './material.js';
 import { mockExamLink } from './mock-exams.js';
 import { lockIcon } from '../learning-map.js';
@@ -67,7 +68,7 @@ export function restartView() {
   </section>`;
 }
 
-export function questionView(item, index, answers, flags) {
+export function questionView(item, index, answers, flags, draft) {
   const total = answers.length;
   const count = answers.filter((answer) => answer !== null).length;
   const last = index + 1 === total;
@@ -86,10 +87,7 @@ export function questionView(item, index, answers, flags) {
     <div class="question-body">
       <div class="practice-prompt">${questionContent(item)}</div>
       <form id="mock-answer-form">
-        <fieldset>
-          <legend class="quiz-instructions">Select one answer, or skip and return later.</legend>
-          ${answerOptions(item, { name: 'mock-answer', selected: answers[index], required: false })}
-        </fieldset>
+        ${responseMarkup(item, { name: 'mock-answer', selected: draft ?? answers[index], mock: true })}
       </form>
     </div>
     ${actions(`
@@ -111,6 +109,7 @@ export function checklistView(answers, flags, current) {
     ${!answered ? '<p class="review-notice">Answer at least one question to submit.</p>'
       : unanswered ? `<p class="review-notice">${unanswered === 1 ? '1 unanswered question counts' : unanswered + ' unanswered questions count'} as incorrect.</p>` : ''}
     ${questionGrid(answers, flags, current)}
+    <p class="reviewer-feedback" data-mock-grading role="status" hidden></p>
     ${actions(`<button type="button" class="button primary" data-mock-action="submit"${answered ? '' : ' disabled'}>Submit mock test</button>` + button('continue', 'Back to test'))}
   </section>`;
 }
@@ -142,7 +141,7 @@ export function resultsView(rows, answers, next) {
 
 export function answerReviewView({ item, module }, index, answers) {
   const selected = answers[index];
-  const correct = selected === item.correct;
+  const correct = correctResponse(item, selected);
   const label = selected === null ? 'Unanswered' : correct ? 'Correct' : 'Incorrect';
   return `<section class="lesson-screen mock-page mock-answer-review" aria-labelledby="screen-heading">
     <div class="mock-test-bar">
@@ -155,8 +154,10 @@ export function answerReviewView({ item, module }, index, answers) {
     <p class="eyebrow">${module.title} · ${label}</p>
     <div class="question-body">${questionContent(item)}</div>
     <div class="worked-answer feedback-panel" data-outcome="${correct ? 'correct' : 'incorrect'}">
-      <p>Your answer: ${selected === null ? 'Unanswered' : escapeHtml(item.choices[selected])}</p>
-      <h2>Correct answer: ${escapeHtml(item.choices[item.correct])}</h2>
+      <p><strong>Your answer</strong></p>
+      ${answerDisplay(item, responseText(item, selected))}
+      <h2>${item.type === 'code' ? 'Example solution' : 'Correct answer'}</h2>
+      ${answerDisplay(item, correctAnswerText(item))}
       <p>${escapeHtml(item.answer)}</p>
       ${solutionMaterial(item)}
     </div>

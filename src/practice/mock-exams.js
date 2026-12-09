@@ -1,12 +1,16 @@
 import { modules } from '../lessons.js';
 import { readProgressValue, writeProgressValue } from '../progress-storage.js';
+import { assessmentQuestions } from './assessment-content.js';
+import { responseComplete, validResponse } from './assessment-answer.js';
 
 const mockTestKey = 'bito.topcit.mock-test';
 
 function createExam(id, title, included, coverage) {
   const bank = new Map(included.flatMap((module) =>
-    module.lessons.flatMap((quiz) => quiz.questions.map((item) => [item.id, { module, item }]))));
-  return { id, title, modules: included, coverage, bank };
+    module.lessons.flatMap((quiz) => assessmentQuestions(quiz).map((item) => [item.id, { module, item }]))));
+  const legacySize = included.reduce((size, module) =>
+    size + module.lessons.reduce((total, quiz) => total + quiz.questions.length, 0), 0);
+  return { id, title, modules: included, coverage, bank, legacySize };
 }
 
 export const finalMockExam = createExam('final', 'Final mock test', modules, 'All ' + modules.length + ' modules');
@@ -39,8 +43,7 @@ export function readMockAttempt(exam) {
     || !Array.isArray(saved.order) || saved.order.length === 0 || new Set(saved.order).size !== saved.order.length
     || !saved.order.every((id) => bank.has(id))
     || !Array.isArray(saved.answers) || saved.answers.length !== saved.order.length
-    || !saved.answers.every((answer, index) => answer === null ||
-      (Number.isInteger(answer) && Object.hasOwn(bank.get(saved.order[index]).item.choices, answer)))
+    || !saved.answers.every((answer, index) => answer === null || responseComplete(bank.get(saved.order[index]).item, answer))
     || !Number.isInteger(saved.index) || saved.index < 0 || saved.index >= saved.order.length) return null;
 
   // Upgrade unfinished attempts without losing answers or changing existing question numbers.
@@ -50,6 +53,10 @@ export function readMockAttempt(exam) {
     ...saved,
     order: [...saved.order, ...newQuestions],
     answers: [...saved.answers, ...newQuestions.map(() => null)],
+    drafts: [...saved.order.map((id, index) => {
+      const draft = saved.drafts?.[index] ?? null;
+      return validResponse(bank.get(id).item, draft) ? draft : null;
+    }), ...newQuestions.map(() => null)],
     flags: [...saved.order.map((_, index) => saved.flags?.[index] === true), ...newQuestions.map(() => false)],
   };
 }
@@ -66,5 +73,6 @@ export function saveMockAttempt(exam, draft) {
 }
 
 export function mockExamComplete(exam) {
-  return readMockProgress().completed[exam.id] === exam.bank.size;
+  const count = readMockProgress().completed[exam.id];
+  return Number.isInteger(count) && count >= exam.legacySize && count <= exam.bank.size;
 }

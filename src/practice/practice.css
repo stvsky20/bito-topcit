@@ -1,3 +1,52 @@
+.assessment-fields label {
+  display: grid;
+  gap: 5px;
+  font-weight: 800;
+  font-size: .875rem;
+}
+
+.assessment-fields input {
+  width: min(100%, 420px);
+  min-height: 45px;
+  padding: 9px 12px;
+  border: 2px solid var(--bito-control-border);
+  border-radius: 11px;
+  background: var(--bito-white);
+  color: var(--bito-ink);
+  font: inherit;
+}
+
+:is(#answer-form, #mock-answer-form) > .reviewer-check { gap: 7px; padding: 11px; }
+:is(#answer-form, #mock-answer-form) .reviewer-title .reviewer-art { width: 28px; height: 28px; }
+:is(#answer-form, #mock-answer-form) .reviewer-lab textarea { min-height: 112px; max-height: 38dvh; }
+:is(#answer-form, #mock-answer-form) .reviewer-output { max-height: 25dvh; overflow: auto; }
+:is(#answer-form, #mock-answer-form) .uml-tile { min-height: 46px; }
+:is(#answer-form, #mock-answer-form) .uml-slot { min-height: 52px; }
+#answer-form > [data-assessment-status] { margin-top: 8px; }
+
+.assessment-answer-display {
+  max-width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--bito-border);
+  border-radius: 9px;
+  background: var(--bito-white);
+  color: var(--bito-ink);
+  font-size: .875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-dev-mode] .assessment-dev-answer {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--bito-mint);
+  color: var(--bito-green-edge);
+}
+
+.assessment-dev-answer summary { cursor: pointer; font-weight: 800; }
+
 .quiz-question:has(.quiz-art) {
   width: min(100%, 950px);
   margin-inline: auto;

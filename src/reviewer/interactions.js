@@ -1,5 +1,7 @@
 import { escapeHtml } from '../join-example.js';
+import { assessmentItem } from '../practice/assessment-content.js';
 import { boards, labs } from './checkpoints.js';
+import { createLabRun, matchesLabOutput } from './runtime.js';
 
 const umlState = new WeakMap();
 
@@ -24,12 +26,28 @@ function codeOutput(payload) {
 }
 
 function stateFor(board) {
-  if (!umlState.has(board)) umlState.set(board, { selected: '', placed: new Map() });
+  if (!umlState.has(board)) {
+    const placed = new Map([...board.querySelectorAll('[data-uml-slot][data-filled="true"]')]
+      .map(({ dataset }) => [dataset.umlSlot, dataset.placedTile]));
+    umlState.set(board, { selected: '', placed });
+  }
   return umlState.get(board);
 }
 
+function boardFor(board) {
+  return boards[board.dataset.uml] ?? assessmentItem(board.dataset.uml).board;
+}
+
+function labFor(panel) {
+  return labs[panel.dataset.lab] ?? assessmentItem(panel.dataset.lab).lab;
+}
+
+function reportExerciseChange(panel) {
+  if (panel.hasAttribute('data-assessment-exercise')) panel.dispatchEvent(new Event('assessment:change', { bubbles: true }));
+}
+
 function updateBoard(board) {
-  const { tiles, slots } = boards[board.dataset.uml];
+  const { tiles, slots } = boardFor(board);
   const { selected, placed } = stateFor(board);
   for (const tileButton of board.querySelectorAll('[data-uml-tile]')) {
     tileButton.setAttribute('aria-pressed', String(tileButton.dataset.umlTile === selected));
@@ -39,14 +57,15 @@ function updateBoard(board) {
     const slot = slots.find(({ id }) => id === slotButton.dataset.umlSlot);
     const tile = tiles.find(({ id }) => id === placed.get(slot.id));
     slotButton.dataset.filled = String(Boolean(tile));
-    slotButton.querySelector('strong').textContent = tile?.label ?? 'Place a class';
+    slotButton.dataset.placedTile = tile?.id ?? '';
+    slotButton.querySelector('strong').textContent = tile?.label ?? 'Place a tile';
     delete slotButton.dataset.outcome;
   }
   feedback(board.querySelector('[data-uml-status]'), '');
 }
 
 function placeTile(board, slot, id) {
-  if (!boards[board.dataset.uml].tiles.some((tile) => tile.id === id)) return;
+  if (!boardFor(board).tiles.some((tile) => tile.id === id)) return;
   const state = stateFor(board);
   for (const [location, tile] of state.placed) {
     if (tile === id) state.placed.delete(location);
@@ -55,10 +74,11 @@ function placeTile(board, slot, id) {
   state.selected = '';
   updateBoard(board);
   feedback(board.querySelector('[data-uml-status]'), slot.querySelector('strong').textContent + ' placed.');
+  reportExerciseChange(board);
 }
 
 function checkBoard(board) {
-  const { slots, explanation } = boards[board.dataset.uml];
+  const { slots, explanation } = boardFor(board);
   const { placed } = stateFor(board);
   let correct = 0;
   for (const slot of board.querySelectorAll('[data-uml-slot]')) {
@@ -86,21 +106,32 @@ export function jumpToReviewerSection(main, id, behavior = 'instant') {
 
 export function connectReviewer(main, finish, getReview) {
   let active;
+  let drag;
+  let suppressTileClick = false;
+
+  function clearDrag() {
+    drag?.ghost?.remove();
+    drag?.target?.removeAttribute('data-uml-drop');
+    drag = undefined;
+  }
+
+  function resetRunControls(panel) {
+    panel.querySelector('[data-run-lab]').disabled = false;
+    panel.querySelector('[data-stop-lab]').hidden = true;
+  }
 
   function stop(message) {
     if (!active) return;
-    const { worker, panel, timeout } = active;
+    const { run, panel } = active;
     active = undefined;
-    clearTimeout(timeout);
-    worker.terminate();
-    panel.querySelector('[data-run-lab]').disabled = false;
-    panel.querySelector('[data-stop-lab]').hidden = true;
+    run.cancel();
+    resetRunControls(panel);
     if (message) feedback(panel.querySelector('[data-lab-status]'), message);
   }
 
-  function run(panel) {
+  async function runCode(panel) {
     stop('Run stopped.');
-    const lab = labs[panel.dataset.lab];
+    const lab = labFor(panel);
     const status = panel.querySelector('[data-lab-status]');
     const output = panel.querySelector('[data-lab-output]');
     const source = panel.querySelector('textarea').value;
@@ -111,29 +142,34 @@ export function connectReviewer(main, finish, getReview) {
     output.replaceChildren();
     output.hidden = true;
     feedback(status, 'Running…');
-    const worker = new Worker(new URL('./lab-worker.js', import.meta.url), { type: 'module' });
-    const timeout = setTimeout(() => stop('The run timed out. Check the loop or try again.'), 15000);
-    active = { worker, panel, timeout };
-    panel.querySelector('[data-run-lab]').disabled = true;
-    panel.querySelector('[data-stop-lab]').hidden = false;
-    worker.addEventListener('message', ({ data }) => {
-      if (active?.worker !== worker) return;
-      stop();
+    let run;
+    try {
+      run = createLabRun(lab, source);
+      active = { run, panel };
+      panel.querySelector('[data-run-lab]').disabled = true;
+      panel.querySelector('[data-stop-lab]').hidden = false;
+      const data = await run.result;
+      if (active?.run !== run) return;
       if (data.error) {
         feedback(status, data.error, 'incorrect');
         return;
       }
       output.innerHTML = codeOutput(data);
       output.hidden = false;
-      const matches = data.results ? JSON.stringify(data.results.at(-1)?.rows) === JSON.stringify(lab.expected)
-        : data.output?.trim().replaceAll('\r\n', '\n') === lab.expected;
-      feedback(status, matches ? 'Output matches the checkpoint.' : 'Run complete. Compare the output with the checkpoint.',
-        matches ? 'correct' : undefined);
-    }, { once: true });
-    worker.addEventListener('error', () => {
-      if (active?.worker === worker) stop('The runtime could not load. Try again.');
-    }, { once: true });
-    worker.postMessage({ source, language: lab.language, seed: lab.seed });
+      if (panel.hasAttribute('data-assessment-exercise')) feedback(status, 'Run complete.');
+      else {
+        const matches = matchesLabOutput(lab, data);
+        feedback(status, matches ? 'Output matches the checkpoint.' : 'Run complete. Compare the output with the checkpoint.',
+          matches ? 'correct' : undefined);
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') feedback(status, 'The runtime could not load. Try again.', 'incorrect');
+    } finally {
+      if (active?.run === run) {
+        active = undefined;
+        resetRunControls(panel);
+      }
+    }
   }
 
   main.addEventListener('click', (event) => {
@@ -153,19 +189,20 @@ export function connectReviewer(main, finish, getReview) {
     if (completion) { finish(completion.dataset.finishReview); return; }
     const panel = target.closest('[data-lab]');
     if (panel) {
-      if (target.closest('[data-run-lab]')) run(panel);
+      if (target.closest('[data-run-lab]')) void runCode(panel);
       if (target.closest('[data-stop-lab]')) stop('Run stopped.');
       if (target.closest('[data-reset-lab]')) {
         if (active?.panel === panel) stop();
-        panel.querySelector('textarea').value = labs[panel.dataset.lab].code;
+        panel.querySelector('textarea').value = labFor(panel).code;
         panel.querySelector('[data-lab-output]').hidden = true;
         feedback(panel.querySelector('[data-lab-status]'), '');
         panel.querySelector('textarea').focus();
+        reportExerciseChange(panel);
       }
       return;
     }
     const board = target.closest('[data-uml]');
-    if (!board) return;
+    if (!board || suppressTileClick) return;
     const tile = target.closest('[data-uml-tile]');
     const slot = target.closest('[data-uml-slot]');
     const state = stateFor(board);
@@ -174,11 +211,16 @@ export function connectReviewer(main, finish, getReview) {
       updateBoard(board);
     } else if (slot && state.selected) {
       placeTile(board, slot, state.selected);
+    } else if (slot && state.placed.delete(slot.dataset.umlSlot)) {
+      updateBoard(board);
+      reportExerciseChange(board);
     } else if (target.closest('[data-check-uml]')) {
       checkBoard(board);
     } else if (target.closest('[data-reset-uml]')) {
-      umlState.delete(board);
+      state.selected = '';
+      state.placed.clear();
       updateBoard(board);
+      reportExerciseChange(board);
     }
   });
 
@@ -194,31 +236,48 @@ export function connectReviewer(main, finish, getReview) {
       correct ? 'correct' : 'incorrect');
   });
 
-  main.addEventListener('dragstart', (event) => {
+  main.addEventListener('pointerdown', (event) => {
     const tile = event.target.closest('[data-uml-tile]');
-    if (!tile || !event.dataTransfer) return;
-    const board = tile.closest('[data-uml]');
-    const state = stateFor(board);
-    state.selected = tile.dataset.umlTile;
-    event.dataTransfer.setData('text/plain', state.selected);
-    event.dataTransfer.effectAllowed = 'move';
-    updateBoard(board);
+    if (!tile || !event.isPrimary || event.button !== 0) return;
+    drag = { tile, board: tile.closest('[data-uml]'), id: event.pointerId, x: event.clientX, y: event.clientY };
   });
 
-  main.addEventListener('dragover', (event) => {
-    const slot = event.target.closest('[data-uml-slot]');
-    if (slot && stateFor(slot.closest('[data-uml]')).selected) event.preventDefault();
-  });
-
-  main.addEventListener('drop', (event) => {
-    const slot = event.target.closest('[data-uml-slot]');
-    if (!slot || !event.dataTransfer) return;
-    const board = slot.closest('[data-uml]');
-    const text = event.dataTransfer.getData('text/plain');
-    if (text !== stateFor(board).selected) return;
+  document.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    const { clientX: x, clientY: y } = event;
+    if (!drag.ghost) {
+      if (Math.hypot(x - drag.x, y - drag.y) < 6) return;
+      drag.ghost = document.createElement('div');
+      drag.ghost.className = 'uml-tile uml-drag-ghost';
+      drag.ghost.innerHTML = drag.tile.innerHTML;
+      drag.ghost.setAttribute('aria-hidden', 'true');
+      document.body.append(drag.ghost);
+    }
     event.preventDefault();
-    placeTile(board, slot, text);
+    const left = Math.min(x + 8, window.innerWidth - drag.ghost.offsetWidth - 3);
+    const top = Math.min(y + 8, window.innerHeight - drag.ghost.offsetHeight - 3);
+    drag.ghost.style.transform = `translate(${left}px, ${top}px)`;
+    drag.target?.removeAttribute('data-uml-drop');
+    const slot = document.elementFromPoint(x, y)?.closest('[data-uml-slot]');
+    drag.target = slot && drag.board.contains(slot) ? slot : undefined;
+    drag.target?.setAttribute('data-uml-drop', '');
   });
 
-  return () => stop();
+  function finishDrag(event) {
+    if (drag?.id !== event.pointerId) return;
+    const { ghost, board, target, tile } = drag;
+    clearDrag();
+    if (!ghost) return;
+    suppressTileClick = true;
+    setTimeout(() => { suppressTileClick = false; }, 0);
+    if (event.type === 'pointerup' && target && board.isConnected) placeTile(board, target, tile.dataset.umlTile);
+  }
+
+  document.addEventListener('pointerup', finishDrag);
+  document.addEventListener('pointercancel', finishDrag);
+
+  return () => {
+    stop();
+    clearDrag();
+  };
 }

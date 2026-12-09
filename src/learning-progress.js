@@ -1,6 +1,7 @@
 import { flashcardLink, reviewedCardCount, topicFlashcardDecks } from './flashcards.js';
 import { modules } from './lessons.js';
 import { mockExamComplete, mockExamLink, mockExams } from './practice/mock-exams.js';
+import { assessmentQuestions } from './practice/assessment-content.js';
 
 export function percentComplete(done, total) {
   return Math.round(done * 100 / total);
@@ -22,7 +23,7 @@ function topicProgress(module, lesson, completed, reviewed, last) {
       detail: rated + ' of ' + deck.cards.length + ' cards reviewed' },
     { kind: 'quiz', title: lesson.title, action: 'Take quiz', href: '#lesson/' + lesson.id, done: quizDone,
       lockedDetail: 'Review all flashcards for this topic to unlock.',
-      detail: lesson.questions.length + ' questions' },
+      detail: assessmentQuestions(lesson).length + ' questions' },
   ];
 }
 

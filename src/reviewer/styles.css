@@ -243,7 +243,16 @@ ol.reviewer-prose-list { list-style: decimal outside; }
   text-align: center;
   overflow-wrap: anywhere;
 }
-.uml-tile[draggable] { cursor: grab; }
+.uml-tile { cursor: grab; touch-action: none; user-select: none; }
+.uml-tile:active { cursor: grabbing; }
+.uml-drag-ghost {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 8;
+  width: min(142px, 75vw);
+  pointer-events: none;
+  box-shadow: 0 5px 14px rgb(37 22 56 / 18%);
+}
 .uml-tile[aria-pressed="true"] { border-color: var(--bito-purple); }
 .uml-tile span, .uml-slot span { font-size: .75rem; }
 .uml-tile[data-placed="true"] { background: var(--bito-white); }
@@ -254,6 +263,7 @@ ol.reviewer-prose-list { list-style: decimal outside; }
   color: var(--outcome-ink, var(--bito-muted));
 }
 .uml-slot[data-filled="true"] { border-style: solid; color: var(--outcome-ink, var(--bito-purple-edge)); }
+.uml-slot[data-uml-drop] { border-color: var(--bito-purple); background: var(--bito-lavender); }
 
 @media (max-width: 590px) {
   .reviewer-page { padding-block: 16px 35px; gap: 14px; }
