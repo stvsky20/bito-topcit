@@ -8,7 +8,7 @@
 }
 .reviewer-dock {
   position: sticky;
-  top: 0;
+  top: var(--dev-banner-height, 0px);
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -111,7 +111,7 @@
 }
 .question-dock {
   position: sticky;
-  top: 0;
+  top: var(--dev-banner-height, 0px);
   z-index: 2;
   display: grid;
   gap: 5px;
@@ -261,7 +261,7 @@ html:has(.question-dock) { scroll-padding-top: min(290px, 52dvh); }
     align-content: stretch;
     gap: 12px 24px;
     width: 100%;
-    height: calc(100dvh - var(--header-height) - 25px);
+    height: calc(100dvh - var(--header-height) - 25px - var(--dev-banner-height, 0px));
   }
   .lesson-screen.mock-question {
     grid-template-columns: minmax(0, 1fr) clamp(410px, 37vw, 490px);

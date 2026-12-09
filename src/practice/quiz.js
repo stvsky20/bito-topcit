@@ -35,9 +35,10 @@ export function questionContent(item) {
 
 export function answerOptions(item, { name = 'answer', selected = null, required = true } = {}) {
   return item.choices.map((label, index) => `
-    <label class="answer">
+    <label class="answer"${index === item.correct ? ' data-dev-answer' : ''}>
       <input type="radio" name="${name}" value="${index}"${index === selected ? ' checked' : ''}${required ? ' required' : ''}>
       <span class="quiz-option-text">${escapeHtml(label)}</span>
+      ${index === item.correct ? '<span class="dev-answer-tag">✓ Correct</span>' : ''}
     </label>`).join('');
 }
 

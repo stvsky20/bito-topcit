@@ -15,6 +15,91 @@
 .profile-identity { display: flex; align-items: center; gap: 14px; overflow-wrap: anywhere; }
 .account-name { font: 900 1.25rem/1.2 var(--bito-display); }
 
+.account-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+  border-top: 2px solid var(--bito-border);
+}
+
+.account-setting h3 { margin-bottom: 4px; font-weight: 900; }
+.account-setting .button { flex: none; }
+.dev-toggle { min-width: 64px; }
+.dev-toggle[aria-pressed="true"] {
+  border-color: var(--module-edge, var(--bito-purple-edge));
+  background: var(--bito-purple-edge);
+  color: var(--bito-white);
+}
+
+.reset-button {
+  border: 2px solid var(--bito-danger-border);
+  border-bottom-width: 4px;
+  background: var(--bito-danger-surface);
+  color: var(--bito-danger-ink);
+}
+
+.reset-button:hover:not(:disabled) { border-color: var(--bito-danger-ink); }
+.reset-button:disabled { opacity: .55; }
+.reset-status { color: var(--bito-danger-ink); font-weight: 800; }
+.reset-status:empty { display: none; }
+.reset-notice:not(:empty) {
+  position: fixed;
+  z-index: 4;
+  inset: auto 12px 12px auto;
+  max-width: calc(100% - 24px);
+  padding: 10px 14px;
+  border: 2px solid var(--bito-success-border);
+  border-bottom-width: 4px;
+  border-radius: 13px;
+  background: var(--bito-mint);
+  color: var(--bito-green-edge);
+  font-weight: 800;
+}
+
+[data-dev-mode] { --dev-banner-height: 32px; }
+.dev-banner {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  height: var(--dev-banner-height);
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: var(--bito-amber);
+  color: var(--bito-ink);
+  font-size: .875rem;
+}
+
+.dev-banner svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dev-banner strong { font-weight: 900; text-transform: uppercase; }
+.dev-answer-tag { display: none; }
+
+[data-dev-mode] .answer[data-dev-answer] {
+  border-color: var(--bito-green);
+  background: var(--bito-mint);
+}
+
+[data-dev-mode] .answer[data-dev-answer] input:checked { border-color: var(--bito-green-edge); }
+[data-dev-mode] .dev-answer-tag {
+  display: inline-block;
+  flex: none;
+  margin-inline-start: auto;
+  font-size: .75rem;
+  color: var(--bito-green-edge);
+}
+
 .profile-avatar {
   display: inline-grid;
   width: 28px;

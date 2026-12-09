@@ -1,4 +1,5 @@
 const accountPrefix = 'bito.account.';
+export const resetGenerationKey = 'bito.topcit.reset-generation';
 const progressKeys = new Set([
   'bito.topcit.completed-lessons', 'bito.topcit.completed-reviewers',
   'bito.topcit.study-plan', 'bito.topcit.study-days', 'bito.topcit.resume-lesson',
@@ -7,6 +8,7 @@ const progressKeys = new Set([
 const flashcardDraft = /^bito\.topcit\.flashcard-session\.[a-z0-9.-]+\.(all|marked)$/;
 const memory = new Map();
 let scope = '';
+let generation = null;
 
 export function isProgressKey(key) {
   return progressKeys.has(key) || flashcardDraft.test(key);
@@ -14,6 +16,36 @@ export function isProgressKey(key) {
 
 export function activateProgressAccount(userId) {
   scope = userId ? accountPrefix + userId + '.' : '';
+  generation = storedProgressGeneration();
+}
+
+export function isProgressResetStorageKey(key) {
+  return Boolean(scope) && key === scope + resetGenerationKey;
+}
+
+export function storedProgressGeneration() {
+  return scope ? read(scope + resetGenerationKey) ?? null : null;
+}
+
+export function progressGeneration() {
+  return generation;
+}
+
+export function applyProgressGeneration(next) {
+  if (!scope || generation === next) return false;
+  generation = next;
+  if (storedProgressGeneration() !== next) {
+    for (const key of keys(scope)) {
+      memory.delete(key);
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        memory.set(key, null);
+      }
+    }
+    write(scope + resetGenerationKey, next);
+  }
+  return true;
 }
 
 export function isCurrentProgressStorageKey(key) {

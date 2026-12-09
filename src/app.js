@@ -17,7 +17,7 @@ import { learningProgress, percentComplete, remainingLabel } from './learning-pr
 import { lockIcon, modulePathMarkup } from './learning-map.js';
 import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
-import { quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
+import { answerOptions, quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
 import { showCurrentQuestionTile, updateQuestionNavigator } from './practice/question-nav.js';
 import { connectMockTest } from './practice/mock-test.js';
 import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
@@ -277,11 +277,10 @@ function lessonContext() {
 
 function renderQuestion() {
   const { module, lesson, hintOpen } = attempt;
-  const options = lesson.choices.map(({ label }, index) => `
-    <label class="answer">
-      <input type="radio" name="answer" value="${index}" required>
-      <span>${label}</span>
-    </label>`).join('');
+  const options = answerOptions({
+    choices: lesson.choices.map(({ label }) => label),
+    correct: lesson.choices.findIndex(({ correct }) => correct),
+  });
 
   renderScreen(`
     <section class="lesson-screen" aria-labelledby="screen-heading">
@@ -621,4 +620,10 @@ connectAccount((signedIn, accountChanged) => {
     history.replaceState(null, '', location.pathname);
     signInScreen.querySelector('h1').focus();
   }
-}, refreshProgress);
+}, refreshProgress, () => {
+  if (!completed) return;
+  completed = readProgress();
+  document.querySelector('#planner').close();
+  history.replaceState(null, '', '#home');
+  renderRoute();
+});

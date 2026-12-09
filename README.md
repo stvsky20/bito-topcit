@@ -23,12 +23,14 @@ Run `npm run build` to create the production bundle and `npm run preview` to pre
 
 ## Google sign-in and cloud progress
 
-1. Create a Supabase Free project and apply `supabase/migrations/20261209000000_learner_progress.sql` using its SQL Editor or the Supabase CLI.
+1. Create a Supabase Free project and apply the files in `supabase/migrations/` in order using its SQL Editor or the Supabase CLI.
 2. Follow the [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) to create a Google OAuth web client. Register the callback URL displayed by Supabase in the Google client, then put the client ID and secret in the Supabase Google provider settings.
 3. In Supabase Authentication URL Configuration, set the Site URL to the deployed Bito URL. Allow that URL and `http://localhost:5173/` if testing locally.
 4. Copy `.env.example` to `.env.local` and enter the Supabase project URL and publishable key. Set the same two variables in the Vercel project and redeploy so Vite picks them up. Keep the Google client secret and Supabase server keys out of Vite variables.
 
 Students sign in with Google before opening the study app. The Profile dialog shows the signed-in Google account and sync status. Students can also import existing browser progress from an earlier version of Bito. The import fills empty records in the account. Bito syncs completed reviewers and quizzes, flashcard ratings and drafts, mock test progress, study plans and streak dates. Pending saves retry on reconnect or from Profile. Completions and study dates merge across devices. For other records, the last successful sync wins when two devices edit the same record.
+
+Profile also offers **Reset progress**, which clears the account’s course progress and saved activities after confirmation. **Dev Mode** highlights correct answers in quizzes and mock tests for the current browser tab.
 
 ## Design
 

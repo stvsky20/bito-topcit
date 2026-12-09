@@ -10,6 +10,10 @@
   </head>
   <body>
     <a class="skip-link" href="#main" hidden>Skip to content</a>
+    <div class="dev-banner" data-dev-banner hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-13-4 16"/></svg>
+      <strong>Dev Mode</strong><span>Correct answers shown</span>
+    </div>
     <header class="site-header" hidden>
       <div class="wrap header-inner">
         <div class="header-start">
@@ -77,6 +81,20 @@
             <p class="dashboard-muted" data-account-email></p>
           </div>
         </div>
+        <section class="account-setting" aria-labelledby="dev-mode-heading">
+          <div>
+            <h3 id="dev-mode-heading">Dev Mode</h3>
+            <p id="dev-mode-help" class="dashboard-muted">Show correct answers in quizzes and mock tests for this browser tab.</p>
+          </div>
+          <button class="button secondary dev-toggle" type="button" data-dev-toggle aria-pressed="false" aria-labelledby="dev-mode-heading" aria-describedby="dev-mode-help">Off</button>
+        </section>
+        <section class="account-setting" aria-labelledby="reset-heading">
+          <div>
+            <h3 id="reset-heading">Course progress</h3>
+            <p class="dashboard-muted">Start over from Module 1.</p>
+          </div>
+          <button class="button reset-button" type="button" data-reset-progress aria-haspopup="dialog">Reset progress</button>
+        </section>
         <p class="dashboard-muted" data-account-status role="status"></p>
         <div class="mode-actions">
           <button class="button primary" type="button" data-import-progress hidden>Import browser progress</button>
@@ -86,6 +104,18 @@
         <p class="dashboard-muted" data-import-help hidden>Import fills in progress saved on this browser for activities that are new to this account.</p>
       </div>
     </dialog>
+    <dialog class="planner account-dialog" id="reset-progress-dialog" aria-labelledby="confirm-reset-heading" aria-describedby="reset-progress-help">
+      <div class="planner-inner">
+        <h2 id="confirm-reset-heading">Reset your progress?</h2>
+        <p id="reset-progress-help">Your course will return to 0%. This clears your reviewers, flashcards, quizzes, mock tests, study streak, and saved schedule across your devices. This can’t be undone.</p>
+        <p class="reset-status" data-reset-status role="status"></p>
+        <div class="mode-actions">
+          <form method="dialog"><button class="button secondary" type="submit" data-cancel-reset autofocus>Keep my progress</button></form>
+          <form data-reset-form><button class="button reset-button" type="submit" data-confirm-reset>Reset progress</button></form>
+        </div>
+      </div>
+    </dialog>
+    <p class="reset-notice" data-reset-notice role="status"></p>
     <dialog class="planner" id="planner" aria-labelledby="planner-heading">
       <div class="planner-inner">
         <div class="planner-heading">

@@ -9,11 +9,11 @@
 
 .dashboard-rail {
   position: sticky;
-  top: 0;
+  top: var(--dev-banner-height, 0px);
   display: flex;
   flex-direction: column;
   gap: 28px;
-  height: 100dvh;
+  height: calc(100dvh - var(--dev-banner-height, 0px));
   padding: 25px 17px;
   border-right: 2px solid var(--bito-border);
   background: var(--bito-white);
@@ -58,12 +58,12 @@
 
 .on-dashboard main {
   width: min(1120px, calc(100% - 64px));
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--dev-banner-height, 0px));
   padding-block: 30px 46px;
 }
 
 .dashboard { display: grid; gap: 23px; }
-.dashboard [data-dashboard-section] { scroll-margin-top: var(--dashboard-anchor-offset, 12px); }
+.dashboard [data-dashboard-section] { scroll-margin-top: calc(var(--dashboard-anchor-offset, 12px) + var(--dev-banner-height, 0px)); }
 
 .dashboard-heading,
 .dash-panel-heading {

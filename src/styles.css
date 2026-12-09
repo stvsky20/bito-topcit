@@ -29,8 +29,8 @@ body {
 
 .skip-link {
   position: absolute;
-  inset: 8px auto auto var(--page-gutter);
-  z-index: 2;
+  inset: calc(8px + var(--dev-banner-height, 0px)) auto auto var(--page-gutter);
+  z-index: 4;
   padding: 12px;
   border-radius: 10px;
   background: var(--bito-white);
@@ -94,7 +94,7 @@ body {
 main {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--header-height) - 1px);
+  min-height: calc(100dvh - var(--header-height) - 1px - var(--dev-banner-height, 0px));
   padding-block: 32px 40px;
 }
 

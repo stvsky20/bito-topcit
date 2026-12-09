@@ -20,7 +20,7 @@
 
 .activity-progress[data-sticky] {
   position: sticky;
-  top: 0;
+  top: var(--dev-banner-height, 0px);
   z-index: 1;
   padding-block: 9px 12px;
   border-bottom: 1px solid var(--activity-track);
@@ -98,8 +98,8 @@
 html:has(.activity-progress[data-sticky], .reviewer-dock) { scroll-padding-top: 76px; }
 
 @media (max-width: 760px) {
-  .flash-review .activity-progress[data-sticky] { top: var(--activity-offset, 0px); }
-  .flash-review :is(a, button) { scroll-margin-top: var(--activity-offset, 0px); }
+  .flash-review .activity-progress[data-sticky] { top: calc(var(--activity-offset, 0px) + var(--dev-banner-height, 0px)); }
+  .flash-review :is(a, button) { scroll-margin-top: calc(var(--activity-offset, 0px) + var(--dev-banner-height, 0px)); }
 }
 
 @media (forced-colors: active) {
