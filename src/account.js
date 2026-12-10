@@ -7,6 +7,7 @@ const client = url && key ? createClient(url, key, {
   auth: { flowType: 'pkce' },
   global: { fetch: (input, options) => fetch(input, { ...options, signal: options?.signal ?? AbortSignal.timeout(10000) }) },
 }) : null;
+export { client as supabase };
 const table = 'learner_progress';
 const returnPathKey = 'bito.sign-in-return';
 

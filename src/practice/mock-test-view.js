@@ -8,6 +8,7 @@ import { solutionMaterial } from './material.js';
 import { mockExamLink } from './mock-exams.js';
 import { lockIcon } from '../learning-map.js';
 import { questionGrid, questionNavigator } from './question-nav.js';
+import { liveMockIcon } from './live-mock-view.js';
 
 const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
 const timeLabel = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' });
@@ -53,6 +54,11 @@ export function setupView({ exam, attempt, scheduled, notice, course, entry }) {
       </div>
       <div class="mock-hero-art">${mockTestIcon}</div>
     </div>
+    <aside class="live-invite" aria-label="Live mock test">
+      ${liveMockIcon}
+      <div><h2>Live mock test</h2><p>12 questions · 15 minutes · 2–8 players</p></div>
+      <a class="button primary" href="#live-mock">Play with friends ${navigationArrow()}</a>
+    </aside>
     <nav class="mock-exam-options" aria-label="Mock tests">
       ${course.entries.filter((item) => item.exam && item !== entry).map((item) => item.unlocked
         ? `<a class="button secondary" href="${mockExamLink(item.exam)}">${item.exam.title} · ${item.exam.coverage}</a>`

@@ -4,6 +4,7 @@ import './study-calendar.css';
 import './flashcards.css';
 import './practice/practice.css';
 import './practice/mock-test.css';
+import './practice/live-mock.css';
 import './reviewer/styles.css';
 import './activity-progress.css';
 import './account.css';
@@ -23,6 +24,7 @@ import { assessmentQuestions } from './practice/assessment-content.js';
 import { gradedCode, readResponse, responseComplete } from './practice/assessment-answer.js';
 import { showCurrentQuestionTile, updateQuestionNavigator } from './practice/question-nav.js';
 import { connectMockTest } from './practice/mock-test.js';
+import { connectLiveMock } from './practice/live-mock.js';
 import { connectReviewer, jumpToReviewerSection } from './reviewer/interactions.js';
 import { reviewerMarkup } from './reviewer/view.js';
 import { topicReviewer } from './reviewer/topics.js';
@@ -415,6 +417,7 @@ function renderRoute(focus = true, scrollToSection = focus) {
   if (!completed) return;
   const [fragment, id, detail, mode, tail] = window.location.hash.slice(1).split('/');
   mockTest.leave();
+  liveMock.leave();
   attempt = undefined;
   review = undefined;
 
@@ -442,6 +445,11 @@ function renderRoute(focus = true, scrollToSection = focus) {
 
   if (fragment === 'mock-test') {
     mockTest.open(id, focus);
+    return;
+  }
+
+  if (fragment === 'live-mock') {
+    liveMock.open(id, focus);
     return;
   }
 
@@ -620,7 +628,7 @@ function refreshProgress() {
   if (!completed) return;
   completed = readProgress();
   const section = window.location.hash.split('/')[0];
-  if (section === '#reviewer' || (section === '#mock-test' && mockTest.isWorking())) return;
+  if (section === '#reviewer' || section === '#live-mock' || (section === '#mock-test' && mockTest.isWorking())) return;
   if (!attempt && (!review || review.setup)) renderRoute(false);
 }
 
@@ -635,6 +643,11 @@ const mockTest = connectMockTest(main, (markup, { focus, setup, title }) => {
   renderScreen(markup, { focus, title, module: setup ? undefined : { title } });
   selectDashboardLink('mock-test');
 }, courseProgress);
+const liveMock = connectLiveMock(main, (markup, {focus, fullscreen}) => {
+  const title = 'Live mock test';
+  renderScreen(markup, {focus, title, module: fullscreen ? {title} : undefined});
+  selectDashboardLink('mock-test');
+});
 const stopReviewerLab = connectReviewer(main, (id) => {
   const { module, lesson } = reviewerTarget(id);
   if (!lesson) return;
@@ -659,6 +672,7 @@ connectAccount((signedIn, accountChanged) => {
   quizRun?.cancel();
   quizRun = undefined;
   mockTest.leave(false);
+  liveMock.leave(true);
   stopReviewerLab();
   disconnectActivityProgress?.();
   dashboardNavigation?.disconnect();

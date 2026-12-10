@@ -32,6 +32,10 @@ Students sign in with Google before opening the study app. The Profile dialog sh
 
 Profile also offers **Reset progress**, which clears the account’s course progress and saved activities after confirmation. **Dev Mode** highlights correct answers in quizzes and mock tests for the current browser tab.
 
+### Live mock tests
+
+Apply `supabase/migrations/20261210000000_live_mock.sql` to enable **Mock test → Play with friends**. Two to eight signed-in learners share one 12-question, 15-minute round. Supabase sets the deadline, saves each player’s answers, and releases results after everyone submits or time runs out. Live rounds are separate from solo course progress. Realtime updates the room, with polling as a fallback.
+
 ## Design
 
 The [Bito TOPCIT Practice Flow](https://www.figma.com/design/eN1ONVmoRzFHskF2S5Lu6k) defines the lesson layouts. The dashboard adapts the raised navigation, rounded progress meter, and circular day markers from the [Duolingo Community Components kit](https://www.figma.com/design/IDIdZHg1u0uLr5wTu5eOol/DuoLingo-Design-System--Community---Copy-?node-id=0-1). It uses the kit’s streak icon with Bito’s own purple branding and module cartridges.
