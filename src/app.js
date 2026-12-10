@@ -9,6 +9,7 @@ import './reviewer/styles.css';
 import './activity-progress.css';
 import './account.css';
 import { connectAccount } from './account.js';
+import { connectAudio, playSound, updateSoundControls } from './audio.js';
 import { activityProgress, connectActivityProgress } from './activity-progress.js';
 import { cartridge, illustration, navigationArrow } from './artwork.js';
 import { dashboardMarkup } from './dashboard.js';
@@ -21,7 +22,7 @@ import { renderJoinExample } from './join-example.js';
 import { modules } from './lessons.js';
 import { answerOptions, quizFeedbackMarkup, quizQuestionMarkup, quizResultMarkup } from './practice/quiz.js';
 import { assessmentQuestions } from './practice/assessment-content.js';
-import { gradedCode, readResponse, responseComplete } from './practice/assessment-answer.js';
+import { correctResponse, gradedCode, readResponse, responseComplete } from './practice/assessment-answer.js';
 import { showCurrentQuestionTile, updateQuestionNavigator } from './practice/question-nav.js';
 import { connectMockTest } from './practice/mock-test.js';
 import { connectLiveMock } from './practice/live-mock.js';
@@ -97,6 +98,7 @@ function renderScreen(markup, { focus = true, module, title } = {}) {
   dashboardNavigation?.disconnect();
   dashboardNavigation = undefined;
   main.innerHTML = markup;
+  updateSoundControls(main);
   const onDashboard = !module;
   rail.hidden = !onDashboard;
   siteHeader.hidden = onDashboard;
@@ -558,6 +560,7 @@ async function submitQuizResponse(form) {
     }
   }
   answers[questionIndex] = selected;
+  playSound(correctResponse(item, selected) ? 'confirm' : 'failure');
   renderScreen(quizFeedbackMarkup(attempt), { module });
 }
 
@@ -573,6 +576,7 @@ main.addEventListener('submit', (event) => {
   const selected = Number(answer);
   const choice = attempt.lesson.choices[selected];
   if (!choice) return;
+  playSound(choice.correct ? 'confirm' : 'failure');
 
   if (choice.correct) {
     recordCompletion(attempt.lesson.id);
@@ -638,6 +642,7 @@ window.addEventListener('storage', ({ key }) => {
 });
 
 document.querySelector('#app-version').textContent = 'v' + __BITO_VERSION__;
+connectAudio();
 connectStudyCalendar(courseProgress, () => renderRoute(false));
 const mockTest = connectMockTest(main, (markup, { focus, setup, title }) => {
   renderScreen(markup, { focus, title, module: setup ? undefined : { title } });
@@ -653,6 +658,7 @@ const stopReviewerLab = connectReviewer(main, (id) => {
   if (!lesson) return;
   const [reviewer, cards, quiz] = topicSteps(moduleEntry(courseProgress(), module), lesson);
   if (!reviewer.unlocked) return;
+  playSound(reviewer.done ? 'tap' : 'confirm');
   if (!reviewer.done) completeReviewer(id);
   window.location.hash = reviewer.done ? moduleLink(module) : (cards.done ? quiz.href : cards.href);
 }, (id) => {

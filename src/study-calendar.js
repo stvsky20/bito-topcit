@@ -1,4 +1,5 @@
 import { cartridge, mockTestIcon, navigationArrow } from './artwork.js';
+import { playSound } from './audio.js';
 import { stepIcons } from './learning-map.js';
 import { getMockExam } from './practice/mock-exams.js';
 import { connectStudyBooking } from './study-booking.js';
@@ -294,6 +295,7 @@ export function connectStudyCalendar(getProgress, refresh) {
     if (!placement) return false;
     const action = activePlacement();
     if (!action) {
+      playSound('warning');
       feedback('Your schedule changed. Choose a fresh block.');
       placement = undefined;
       redraw();
@@ -302,6 +304,7 @@ export function connectStudyCalendar(getProgress, refresh) {
     const { existing, step, rules, other } = action;
     const issue = rules.issue(slot);
     if (issue) {
+      playSound('warning');
       feedback(issue);
       error.textContent = issue;
       return false;
@@ -309,6 +312,7 @@ export function connectStudyCalendar(getProgress, refresh) {
 
     const added = existing ? { ...existing, ...slot } : scheduledStep(step, slot);
     saveStudyPlan([...other, added]);
+    playSound('confirm');
     const destination = weekOf(dateFor(slot.date));
     const preserve = dayKey(week ?? weekOf(new Date())) === dayKey(destination);
     week = destination;

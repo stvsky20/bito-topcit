@@ -117,6 +117,8 @@
   border-color: var(--bito-danger-border);
 }
 .live-status { margin-top: 2px; color: var(--bito-muted); font-size: .8125rem; }
+.live-sound { min-width: 0; justify-self: start; }
+.live-sound span { margin-inline-start: 4px; }
 .live-mock:not(.live-question) .live-status:empty { display: none; }
 .live-question .live-status { min-height: 1.25rem; }
 .live-status[data-error="true"], .live-solutions [data-correct="false"] { color: var(--bito-danger-ink); }

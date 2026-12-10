@@ -35,7 +35,8 @@ function timer() {
   return `<div class="live-timer" data-live-timer>
     ${clock}<div class="live-clock-copy"><span>Time left</span><strong role="timer" data-live-count>15:00</strong></div>
     <div class="live-clock-track" aria-hidden="true"><div data-live-meter></div></div>
-  </div><p class="sr-only" data-live-announcement aria-live="polite"></p>`;
+  </div><button type="button" class="button secondary live-sound" data-sound-toggle aria-label="Sound" aria-pressed="true">Sound <span data-sound-label>On</span></button>
+  <p class="sr-only" data-live-announcement aria-live="polite"></p>`;
 }
 
 function shell(heading, content, top = '') {

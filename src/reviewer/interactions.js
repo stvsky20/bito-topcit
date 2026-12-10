@@ -1,4 +1,5 @@
 import { escapeHtml } from '../join-example.js';
+import { playSound } from '../audio.js';
 import { assessmentItem } from '../practice/assessment-content.js';
 import { boards, labs } from './checkpoints.js';
 import { createLabRun, matchesLabOutput } from './runtime.js';
@@ -10,6 +11,7 @@ function feedback(node, message, outcome) {
   node.textContent = message;
   if (outcome) node.dataset.outcome = outcome;
   else delete node.dataset.outcome;
+  if (outcome) playSound(outcome === 'correct' ? 'confirm' : 'failure');
 }
 
 function codeOutput(payload) {
@@ -71,6 +73,7 @@ function placeTile(board, slot, id) {
     if (tile === id) state.placed.delete(location);
   }
   state.placed.set(slot.dataset.umlSlot, id);
+  playSound('select');
   state.selected = '';
   updateBoard(board);
   feedback(board.querySelector('[data-uml-status]'), slot.querySelector('strong').textContent + ' placed.');

@@ -1,4 +1,5 @@
 import { updateActivityProgress } from '../activity-progress.js';
+import { playSound } from '../audio.js';
 import { shuffleCards } from '../flashcard-session.js';
 import { completeScheduledMockTest, isMockTest, readStudyPlan, recordStudyDay } from '../study-plan.js';
 import { finalMockExam, getMockExam, readMockAttempt, saveMockAttempt } from './mock-exams.js';
@@ -90,6 +91,7 @@ export function connectMockTest(main, show, getCourseProgress) {
         answers[index] = gradedCode(item, answers[index], result);
       }
       if (!persist({ ...attempt, answers, submitted: true })) return;
+      playSound('success');
       recordStudyDay();
       if (attempt.scheduleId) completeScheduledMockTest(attempt.scheduleId);
       phase = 'results';

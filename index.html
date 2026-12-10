@@ -81,6 +81,14 @@
             <p class="dashboard-muted" data-account-email></p>
           </div>
         </div>
+        <section class="account-setting" aria-labelledby="sound-heading">
+          <div>
+            <h3 id="sound-heading">Sound</h3>
+            <p class="dashboard-muted">Interaction sounds and live-game music.</p>
+            <p class="dashboard-muted audio-credit">Sound effects by Case Portman Audio. Music by Abstraction.</p>
+          </div>
+          <button class="button secondary dev-toggle" type="button" data-sound-toggle aria-pressed="true" aria-labelledby="sound-heading"><span data-sound-label>On</span></button>
+        </section>
         <section class="account-setting" aria-labelledby="dev-mode-heading">
           <div>
             <h3 id="dev-mode-heading">Dev Mode</h3>
@@ -158,7 +166,7 @@
           <p class="booking-summary" data-picker-summary role="status"></p>
           <p class="weekly-booking-error" data-week-error role="status"></p>
           <div class="mode-actions weekly-booking-actions">
-            <button class="button primary" type="submit">Schedule</button>
+            <button class="button primary" type="submit" data-audio-outcome>Schedule</button>
             <button class="button secondary" type="button" data-week-move hidden>Move on calendar</button>
             <button class="button secondary" type="button" data-week-remove hidden>Remove</button>
             <a class="button secondary" data-week-open-activity hidden>Open activity</a>

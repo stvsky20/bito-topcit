@@ -1,4 +1,5 @@
 import { supabase } from '../account.js';
+import { playSound, setLiveGameAudio } from '../audio.js';
 import { updateActivityProgress } from '../activity-progress.js';
 import { updateQuestionNavigator } from './question-nav.js';
 import { liveLobby, liveMockEntry, liveQuestion, liveResults, liveReview, liveStarting, liveWaiting } from './live-mock-view.js';
@@ -58,6 +59,10 @@ export function connectLiveMock(main, show) {
     if (room.phase !== previous?.phase) state.answers = room.answers;
     if (room.phase !== previous?.phase) {
       state.notice = '';
+      setLiveGameAudio(room.phase === 'playing');
+      if (room.phase === 'playing' && previous?.phase === 'starting') playSound('start');
+      if (room.phase === 'results' && previous) playSound('success');
+      if (room.phase === 'waiting' && previous?.phase === 'playing') playSound('confirm');
       render(state);
     } else if (['lobby', 'waiting'].includes(room.phase) && JSON.stringify(previous.players) !== JSON.stringify(room.players)) {
       const focused = document.activeElement?.dataset.liveAction;
@@ -132,9 +137,11 @@ export function connectLiveMock(main, show) {
       if (seconds <= 60 && !state.warned) {
         main.querySelector('[data-live-announcement]').textContent = 'One minute or less remaining.';
         state.warned = true;
+        if (seconds > 0 && state.room.phase === 'playing') playSound('warning');
       }
       if (!seconds && !state.expired) {
         state.expired = true;
+        setLiveGameAudio(false);
         main.querySelectorAll('[data-live-answer] fieldset, [data-live-action="submit"]').forEach((control) => { control.disabled = true; });
         inform(state, 'Time is up. Loading results…');
       }
@@ -268,6 +275,7 @@ export function connectLiveMock(main, show) {
     leave(forget = false) {
       if (forget) lastRoom = undefined;
       if (!active) return;
+      setLiveGameAudio(false);
       window.clearInterval(active.clock);
       window.clearInterval(active.poll);
       if (active.channel) void supabase.removeChannel(active.channel);
