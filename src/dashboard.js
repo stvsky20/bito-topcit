@@ -1,4 +1,5 @@
 import streakArt from './assets/streak.svg?raw';
+import liveFriendsArt from './assets/live-friends.svg';
 import { animatedWelcome, cartridge, illustration, mockTestIcon, navigationArrow } from './artwork.js';
 import { dateFor, dayKey, describeStudySession, isMockTest, offsetDay, readStudyPlan, sessionTime, streakLength, studyDays, upcoming } from './study-plan.js';
 import { studyScheduleMarkup } from './study-calendar.js';
@@ -72,6 +73,17 @@ function renderUpcoming(sessions, entries) {
   return `<section class="dash-panel upcoming-card" aria-labelledby="upcoming-heading">
     <h2 id="upcoming-heading">Upcoming studies</h2>
     ${items ? `<ul class="upcoming-list">${items}</ul>` : '<p class="dashboard-muted">Planned study sessions and mock tests will appear here.</p>'}
+  </section>`;
+}
+
+function renderLiveFriends() {
+  return `<section class="dash-panel dashboard-live-card" aria-labelledby="dashboard-live-heading">
+    <div class="dashboard-live-copy">
+      <h2 id="dashboard-live-heading">Live mock test</h2>
+      <p>2–8 players <span aria-hidden="true">·</span> 15 minutes</p>
+      <a class="button primary" href="#live-mock">Play with friends ${navigationArrow()}</a>
+    </div>
+    <img src="${liveFriendsArt}" width="152" height="124" alt="">
   </section>`;
 }
 
@@ -180,6 +192,7 @@ export function dashboardMarkup(progress, now = new Date()) {
       ${renderStreak(now, studied)}
       ${studyScheduleMarkup(now, sessions, studied, progress)}
       ${renderUpcoming(future, progress.entries)}
+      ${renderLiveFriends()}
     </div>
     ${renderKnowledge(progress)}
     ${flashcardsMarkup(progress.entries)}

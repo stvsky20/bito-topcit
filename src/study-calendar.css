@@ -5,11 +5,6 @@
   align-content: start;
 }
 
-.weekly-planner + .upcoming-card { grid-column: 1 / -1; }
-.weekly-planner + .upcoming-card .upcoming-list {
-  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
-}
-
 .weekly-heading, .weekly-navigation {
   display: flex;
   align-items: center;
