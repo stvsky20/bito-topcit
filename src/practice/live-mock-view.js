@@ -68,7 +68,7 @@ function names(room) {
   return `<ul class="live-people" role="list">${room.players.map(({ name, you, host, submitted }) => `
     <li><span class="live-avatar" aria-hidden="true">${escape([...name][0]?.toUpperCase() ?? 'B')}</span>
       <strong>${escape(name)}${you ? ' <span>(you)</span>' : ''}</strong>
-      <span class="live-person-state" data-submitted="${submitted}">${submitted ? 'Submitted' : host ? 'Host' : 'Joined'}</span>
+      <span class="live-person-state" data-submitted="${submitted}">${submitted ? 'Submitted' : room.phase === 'waiting' ? 'Still answering' : host ? 'Host' : 'Joined'}</span>
     </li>`).join('')}</ul>`;
 }
 
@@ -85,7 +85,13 @@ export function liveLobby(room) {
 }
 
 export function liveStarting() {
-  return shell('Get ready!', '<p class="live-start-count" data-live-count aria-label="Starting in 3 seconds">3</p>');
+  return `<section class="mock-page live-mock live-countdown" aria-labelledby="screen-heading">
+    ${liveMockIcon}
+    <h1 id="screen-heading" tabindex="-1">Get ready!</h1>
+    <div class="live-start-dial"><p class="live-start-count" data-live-count aria-hidden="true"></p></div>
+    <p class="sr-only" data-live-start-announcement aria-live="polite" aria-atomic="true"></p>
+    ${status}
+  </section>`;
 }
 
 export function liveWaiting(room) {
@@ -127,16 +133,43 @@ export function liveReview(index, answers, flags) {
     <div class="mode-actions">${button('submit', 'Submit answers', 'primary')}${button('back', 'Back to test')}</div>`);
 }
 
+function rankedPlayers(room) {
+  const sorted = [...room.players].sort((a, b) => b.score - a.score);
+  return sorted.map((player) => ({ ...player, rank: sorted.findIndex(({ score }) => score === player.score) + 1 }));
+}
+
+export function podiumRanks(room) {
+  return [...new Set(rankedPlayers(room).map(({ rank }) => rank))].filter((rank) => rank <= 3).reverse();
+}
+
+export function livePodium(room) {
+  const players = rankedPlayers(room);
+  const stages = [2, 1, 3].filter((rank) => players.some((player) => player.rank === rank));
+  return `<section class="mock-page live-mock live-podium" aria-labelledby="screen-heading">
+    <header>${liveMockIcon}<h1 id="screen-heading" tabindex="-1">The podium</h1></header>
+    <div class="live-podium-stage">
+      ${stages.map((rank) => `<article class="live-podium-place" data-podium-rank="${rank}" data-revealed="false">
+        <div class="live-podium-winner" hidden>
+          <strong>${players.filter((player) => player.rank === rank).map(({ name }) => escape(name)).join(', ')}</strong>
+          <span>${players.find((player) => player.rank === rank).score} / ${room.questions.length} correct</span>
+        </div>
+        <div class="live-podium-step" aria-label="Place ${rank}"><span>${rank}</span></div>
+      </article>`).join('')}
+    </div>
+    <p class="sr-only" data-podium-announcement aria-live="polite" aria-atomic="true"></p>
+    ${button('skip-podium', 'View leaderboard')}
+  </section>`;
+}
+
 export function liveResults(room) {
-  const players = [...room.players].sort((a, b) => b.score - a.score);
+  const players = rankedPlayers(room);
   const total = room.questions.length;
   const myScore = players.find(({you}) => you)?.score;
-  const ranks = players.map(({score}) => players.findIndex((player) => player.score === score) + 1);
   return shell('Live mock results', `
     <div class="live-score dash-panel"><div><span>Your score</span><strong>${myScore} / ${total}</strong></div>${illustration('celebrate')}</div>
     <h2>Leaderboard</h2>
-    <ol class="live-people live-leaderboard" role="list">${players.map(({name, you, score}, index) => `
-      <li data-you="${you}"><span class="live-rank" aria-label="Rank ${ranks[index]}">${ranks[index]}</span>
+    <ol class="live-people live-leaderboard" role="list">${players.map(({name, you, score, rank}) => `
+      <li data-you="${you}"><span class="live-rank" aria-label="Rank ${rank}">${rank}</span>
       <strong>${escape(name)}${you ? ' <span>(you)</span>' : ''}</strong><b>${score} / ${total}</b></li>`).join('')}</ol>
     <details class="live-solutions dash-panel"><summary>Review my answers</summary>
       <ol>${room.questions.map(({id, prompt, correct, choices, explanation}, i) => {

@@ -2,11 +2,28 @@ import { supabase } from '../account.js';
 import { playSound, setLiveGameAudio } from '../audio.js';
 import { updateActivityProgress } from '../activity-progress.js';
 import { updateQuestionNavigator } from './question-nav.js';
-import { liveLobby, liveMockEntry, liveQuestion, liveResults, liveReview, liveStarting, liveWaiting } from './live-mock-view.js';
+import { liveLobby, liveMockEntry, livePodium, liveQuestion, liveResults, liveReview, liveStarting, liveWaiting, podiumRanks } from './live-mock-view.js';
 
 const roomCode = (value = '') => value.trim().toUpperCase();
 const validCode = (value) => /^[A-F0-9]{8}$/.test(value);
 const pollInterval = 5000;
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function confetti() {
+  const sheet = document.createElement('div');
+  sheet.className = 'live-confetti';
+  sheet.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 64; i += 1) {
+    const piece = document.createElement('i');
+    piece.style.setProperty('--x', (i * 37 % 101) + '%');
+    piece.style.setProperty('--drift', (i * 29 % 21 - 10) + 'vw');
+    piece.style.setProperty('--delay', (i * 17 % 32) * 10 + 'ms');
+    piece.style.setProperty('--fall', 980 + (i * 43 % 240) + 'ms');
+    piece.style.setProperty('--spin', (i % 2 ? 1 : -1) * (180 + i * 31 % 540) + 'deg');
+    sheet.append(piece);
+  }
+  return sheet;
+}
 
 async function request(action, code, parameters = {}) {
   if (!supabase) throw new Error('Live mock tests are unavailable right now.');
@@ -42,11 +59,11 @@ export function connectLiveMock(main, show) {
     const markup = phase === 'lobby' ? liveLobby(room)
       : phase === 'starting' ? liveStarting()
       : phase === 'waiting' ? liveWaiting(room)
-      : phase === 'results' ? liveResults(room)
+      : phase === 'results' ? (state.podium ? livePodium(room) : liveResults(room))
       : phase === 'playing' ? (state.review ? liveReview(index, answersFor(state), flagsFor(state))
         : liveQuestion(room, index, answersFor(state), flagsFor(state)))
       : liveMockEntry(state.code, lastRoom && lastRoom !== state.code);
-    show(markup, {focus, fullscreen: ['starting', 'playing', 'waiting'].includes(phase)});
+    show(markup, {focus, fullscreen: Boolean(state.podium) || ['starting', 'playing', 'waiting'].includes(phase)});
     inform(state, state.notice ?? '', state.noticeError);
     tick(state);
   }
@@ -60,10 +77,22 @@ export function connectLiveMock(main, show) {
     if (room.phase !== previous?.phase) {
       state.notice = '';
       setLiveGameAudio(room.phase === 'playing');
-      if (room.phase === 'playing' && previous?.phase === 'starting') playSound('start');
-      if (room.phase === 'results' && previous) playSound('success');
+      const justStarted = room.phase === 'playing' && previous?.phase === 'starting';
+      if (justStarted) playSound('start');
+      if (room.phase === 'results' && previous?.phase && previous.phase !== 'lobby') {
+        if (prefersReducedMotion()) playSound('success');
+        else state.podium = { ranks: podiumRanks(room), began: performance.now(), next: 0 };
+      }
       if (room.phase === 'waiting' && previous?.phase === 'playing') playSound('confirm');
       render(state);
+      if (justStarted && !prefersReducedMotion()) {
+        const go = document.createElement('div');
+        go.className = 'live-go-flash';
+        go.textContent = 'GO!';
+        go.setAttribute('aria-hidden', 'true');
+        go.addEventListener('animationend', () => go.remove(), {once: true});
+        main.append(go);
+      }
     } else if (['lobby', 'waiting'].includes(room.phase) && JSON.stringify(previous.players) !== JSON.stringify(room.players)) {
       const focused = document.activeElement?.dataset.liveAction;
       render(state, false);
@@ -111,8 +140,35 @@ export function connectLiveMock(main, show) {
     return Date.parse(until) - (performance.now() + state.room.clockOffset);
   }
 
+  function finishPodium(state) {
+    state.podium = undefined;
+    render(state);
+  }
+
+  function tickPodium(state) {
+    const { began, ranks, next } = state.podium;
+    const elapsed = performance.now() - began;
+    if (elapsed >= 4700 || prefersReducedMotion()) return finishPodium(state);
+    if (next >= ranks.length || elapsed < 2900 - (ranks.length - next - 1) * 1050) return;
+    const rank = ranks[next];
+    const stage = main.querySelector(`[data-podium-rank="${rank}"]`);
+    const winner = stage.querySelector('.live-podium-winner');
+    winner.hidden = false;
+    stage.dataset.revealed = 'true';
+    state.podium.next += 1;
+    main.querySelector('[data-podium-announcement]').textContent = `Place ${rank}, ${winner.querySelector('strong').textContent}.`;
+    playSound(rank === 1 ? 'success' : 'select');
+    if (rank === 1) main.append(confetti());
+  }
+
   function tick(state) {
-    if (active !== state || !['starting', 'playing', 'waiting'].includes(state.room?.phase)) return;
+    if (active !== state) return;
+    if (state.podium) return tickPodium(state);
+    if (state.room?.phase === 'lobby' && performance.now() >= (state.nextLobbyCheck ?? 0)) {
+      state.nextLobbyCheck = performance.now() + 1000;
+      void refresh(state);
+    }
+    if (!['starting', 'playing', 'waiting'].includes(state.room?.phase)) return;
     const left = Math.max(0, remaining(state));
     const seconds = Math.ceil(left / 1000);
     const count = main.querySelector('[data-live-count]');
@@ -121,8 +177,9 @@ export function connectLiveMock(main, show) {
     if (starting) {
       if (count.textContent !== String(seconds || 'Go!')) {
         count.textContent = seconds || 'Go!';
-        count.setAttribute('aria-label', seconds ? `Starting in ${seconds} seconds` : 'Starting now');
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        main.querySelector('[data-live-start-announcement]').textContent = seconds ? `Starting in ${seconds}.` : 'Start!';
+        if (seconds) playSound('select');
+        if (!prefersReducedMotion()) {
           count.animate([{transform:'scale(.92)', opacity:.72}, {transform:'scale(1)', opacity:1}],
             {duration:180, easing:'ease-out'});
         }
@@ -239,6 +296,7 @@ export function connectLiveMock(main, show) {
     if (!state || !target.closest('.live-mock')) return;
     const control = target.closest('[data-live-action]');
     const action = control?.dataset.liveAction;
+    if (action === 'skip-podium' && state.podium) return finishPodium(state);
     if (action === 'create' || action === 'start') return void act(state, action, control);
     if (action === 'resume') { location.hash = '#live-mock/' + lastRoom; return; }
     if (action === 'copy') {
