@@ -180,12 +180,21 @@ export function liveResults(room) {
   const players = rankedPlayers(room);
   const total = room.questions.length;
   const myScore = players.find(({you}) => you)?.score;
-  return shell('Live mock results', `
-    <div class="live-score dash-panel"><div><span>Your score</span><strong>${myScore} / ${total}</strong></div>${illustration('celebrate')}</div>
-    <h2>Leaderboard</h2>
-    <ol class="live-people live-leaderboard" role="list">${players.map(({name, you, score, rank, avatar}) => `
-      <li data-you="${you}"><span class="live-rank" aria-label="Rank ${rank}">${rank}</span>${liveAvatar(avatar)}
-      <strong>${escape(name)}${you ? ' <span>(you)</span>' : ''}</strong><b>${score} / ${total}</b></li>`).join('')}</ol>
+  return `<section class="mock-page live-mock live-results" aria-labelledby="screen-heading">
+    ${back('#live-mock', 'Live mock test')}
+    <div class="live-leaderboard-panel">
+      <header class="live-leaderboard-heading">
+        <h1 id="screen-heading" tabindex="-1">Live mock leaderboard</h1>
+        <p>Your score <strong>${myScore} / ${total}</strong></p>
+      </header>
+      <ol class="live-leaderboard" role="list" aria-label="Final standings">${players.map(({name, you, score, rank, avatar}) => `
+        <li data-you="${you}">
+          <span class="live-rank" data-rank="${rank}"><span class="sr-only">Rank </span><b>${rank}</b></span>
+          ${liveAvatar(avatar)}
+          <div class="live-player-name"><strong>${escape(name)}</strong>${you ? '<span>You</span>' : ''}</div>
+          <strong class="live-player-score">${score}<span> / ${total}</span><span class="sr-only"> correct</span></strong>
+        </li>`).join('')}</ol>
+    </div>
     <details class="live-solutions dash-panel"><summary>Review my answers</summary>
       <ol>${room.questions.map(({id, prompt, correct, choices, explanation}, i) => {
         const choice = room.answers[id]?.choice;
@@ -194,5 +203,5 @@ export function liveResults(room) {
           <p>Correct answer: ${escape(choices[correct])}</p><p>${escape(explanation)}</p></li>`;
       }).join('')}</ol>
     </details>
-  `, back('#live-mock', 'Live mock test'));
+  </section>`;
 }
