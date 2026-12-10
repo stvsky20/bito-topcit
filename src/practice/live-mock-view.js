@@ -151,24 +151,25 @@ function rankedPlayers(room) {
   return sorted.map((player) => ({ ...player, rank: sorted.findIndex(({ score }) => score === player.score) + 1 }));
 }
 
-export function podiumRanks(room) {
-  return [...new Set(rankedPlayers(room).map(({ rank }) => rank))].filter((rank) => rank <= 3).reverse();
-}
-
 export function livePodium(room) {
   const players = rankedPlayers(room);
   const stages = [2, 1, 3].filter((rank) => players.some((player) => player.rank === rank));
   return `<section class="mock-page live-mock live-podium" aria-labelledby="screen-heading">
-    <header>${liveMockIcon}<h1 id="screen-heading" tabindex="-1">The podium</h1></header>
+    <header><h1 id="screen-heading" tabindex="-1">Live mock podium</h1></header>
+    <div class="live-spotlight" aria-hidden="true"></div>
     <div class="live-podium-stage">
-      ${stages.map((rank) => `<article class="live-podium-place" data-podium-rank="${rank}" data-revealed="false">
-        <div class="live-podium-winner" hidden>
-          <div class="live-podium-avatars">${players.filter((player) => player.rank === rank).map(({ avatar }) => liveAvatar(avatar)).join('')}</div>
-          <strong>${players.filter((player) => player.rank === rank).map(({ name }) => escape(name)).join(', ')}</strong>
-          <span>${players.find((player) => player.rank === rank).score} / ${room.questions.length} correct</span>
-        </div>
-        <div class="live-podium-step" aria-label="Place ${rank}"><span>${rank}</span></div>
-      </article>`).join('')}
+      ${stages.map((rank) => {
+        const group = players.filter((player) => player.rank === rank);
+        return `<article class="live-podium-place" data-podium-rank="${rank}">
+          <ul class="live-podium-names" role="list"${rank === 1 ? ' hidden' : ''}>
+            ${group.map(({ name, avatar }) => `<li>${liveAvatar(avatar)}<strong>${escape(name)}</strong></li>`).join('')}
+          </ul>
+          <div class="live-podium-step" aria-label="Place ${rank}">
+            <span class="live-podium-medal" aria-hidden="true">${rank}</span>
+            <strong>${group[0].score} / ${room.questions.length}</strong><span>correct</span>
+          </div>
+        </article>`;
+      }).join('')}
     </div>
     <p class="sr-only" data-podium-announcement aria-live="polite" aria-atomic="true"></p>
     ${button('skip-podium', 'View leaderboard')}

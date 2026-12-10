@@ -2,7 +2,7 @@ import { supabase } from '../account.js';
 import { playSound, setLiveGameAudio } from '../audio.js';
 import { updateActivityProgress } from '../activity-progress.js';
 import { updateQuestionNavigator } from './question-nav.js';
-import { liveLobby, liveMockEntry, livePodium, liveQuestion, liveResults, liveReview, liveStarting, liveWaiting, podiumRanks } from './live-mock-view.js';
+import { liveLobby, liveMockEntry, livePodium, liveQuestion, liveResults, liveReview, liveStarting, liveWaiting } from './live-mock-view.js';
 
 const roomCode = (value = '') => value.trim().toUpperCase();
 const validCode = (value) => /^[A-F0-9]{8}$/.test(value);
@@ -81,7 +81,7 @@ export function connectLiveMock(main, show) {
       if (justStarted) playSound('start');
       if (room.phase === 'results' && previous?.phase && previous.phase !== 'lobby') {
         if (prefersReducedMotion()) playSound('success');
-        else state.podium = { ranks: podiumRanks(room), began: performance.now(), next: 0 };
+        else state.podium = { began: performance.now(), revealed: false, celebrated: false };
       }
       if (room.phase === 'waiting' && previous?.phase === 'playing') playSound('confirm');
       render(state);
@@ -146,19 +146,22 @@ export function connectLiveMock(main, show) {
   }
 
   function tickPodium(state) {
-    const { began, ranks, next } = state.podium;
-    const elapsed = performance.now() - began;
-    if (elapsed >= 4700 || prefersReducedMotion()) return finishPodium(state);
-    if (next >= ranks.length || elapsed < 2900 - (ranks.length - next - 1) * 1050) return;
-    const rank = ranks[next];
-    const stage = main.querySelector(`[data-podium-rank="${rank}"]`);
-    const winner = stage.querySelector('.live-podium-winner');
-    winner.hidden = false;
-    stage.dataset.revealed = 'true';
-    state.podium.next += 1;
-    main.querySelector('[data-podium-announcement]').textContent = `Place ${rank}, ${winner.querySelector('strong').textContent}.`;
-    playSound(rank === 1 ? 'success' : 'select');
-    if (rank === 1) main.append(confetti());
+    const podium = state.podium;
+    const elapsed = performance.now() - podium.began;
+    if (elapsed >= 5250 || prefersReducedMotion()) return finishPodium(state);
+    if (elapsed >= 2900 && !podium.revealed) {
+      podium.revealed = true;
+      main.querySelector('.live-podium').setAttribute('data-champion-revealed', '');
+      const winners = main.querySelector('[data-podium-rank="1"] .live-podium-names');
+      winners.hidden = false;
+      const names = [...winners.querySelectorAll('strong')].map((name) => name.textContent);
+      main.querySelector('[data-podium-announcement]').textContent = `First place, ${names.join(', ')}.`;
+      playSound('success');
+    }
+    if (elapsed >= 3700 && !podium.celebrated) {
+      podium.celebrated = true;
+      main.append(confetti());
+    }
   }
 
   function tick(state) {
