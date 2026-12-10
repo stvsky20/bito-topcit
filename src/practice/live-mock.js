@@ -57,10 +57,10 @@ export function connectLiveMock(main, show) {
     const {room, index} = state;
     const phase = room?.phase;
     const markup = phase === 'lobby' ? liveLobby(room)
-      : phase === 'starting' ? liveStarting()
+      : phase === 'starting' ? liveStarting(room)
       : phase === 'waiting' ? liveWaiting(room)
       : phase === 'results' ? (state.podium ? livePodium(room) : liveResults(room))
-      : phase === 'playing' ? (state.review ? liveReview(index, answersFor(state), flagsFor(state))
+      : phase === 'playing' ? (state.review ? liveReview(room, index, answersFor(state), flagsFor(state))
         : liveQuestion(room, index, answersFor(state), flagsFor(state)))
       : liveMockEntry(state.code, lastRoom && lastRoom !== state.code);
     show(markup, {focus, fullscreen: Boolean(state.podium) || ['starting', 'playing', 'waiting'].includes(phase)});

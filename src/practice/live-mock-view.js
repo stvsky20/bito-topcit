@@ -3,6 +3,7 @@ import { illustration, navigationArrow } from '../artwork.js';
 import { escapeHtml as escape } from '../join-example.js';
 import { questionContent, responseMarkup } from './quiz.js';
 import { questionGrid, questionNavigator } from './question-nav.js';
+import { assignLiveAvatars, liveAvatar } from './live-avatars.js';
 
 export const liveMockIcon = `<svg viewBox="0 0 100 86" width="100" height="86" aria-hidden="true">
   <g transform="rotate(-12 32 48)">
@@ -64,9 +65,19 @@ export function liveMockEntry(code, canResume) {
   `, back('#mock-test', 'All mock tests'));
 }
 
+function playersWithAvatars(room) {
+  const avatars = assignLiveAvatars(room.code, room.players.length);
+  return room.players.map((player, index) => ({ ...player, avatar: avatars[index] }));
+}
+
+function myAvatar(room) {
+  const me = playersWithAvatars(room).find(({ you }) => you);
+  return me ? `<span class="live-avatar-chip">${liveAvatar(me.avatar)}<span>${me.avatar.name}</span></span>` : '';
+}
+
 function names(room) {
-  return `<ul class="live-people" role="list">${room.players.map(({ name, you, host, submitted }) => `
-    <li><span class="live-avatar" aria-hidden="true">${escape([...name][0]?.toUpperCase() ?? 'B')}</span>
+  return `<ul class="live-people" role="list">${playersWithAvatars(room).map(({ name, you, host, submitted, avatar }) => `
+    <li>${liveAvatar(avatar)}
       <strong>${escape(name)}${you ? ' <span>(you)</span>' : ''}</strong>
       <span class="live-person-state" data-submitted="${submitted}">${submitted ? 'Submitted' : room.phase === 'waiting' ? 'Still answering' : host ? 'Host' : 'Joined'}</span>
     </li>`).join('')}</ul>`;
@@ -84,10 +95,11 @@ export function liveLobby(room) {
   `, back('#live-mock', 'Live mock test'));
 }
 
-export function liveStarting() {
+export function liveStarting(room) {
   return `<section class="mock-page live-mock live-countdown" aria-labelledby="screen-heading">
     ${liveMockIcon}
     <h1 id="screen-heading" tabindex="-1">Get ready!</h1>
+    ${myAvatar(room)}
     <div class="live-start-dial"><p class="live-start-count" data-live-count aria-hidden="true"></p></div>
     <p class="sr-only" data-live-start-announcement aria-live="polite" aria-atomic="true"></p>
     ${status}
@@ -106,7 +118,8 @@ export function liveQuestion(room, index, answers, flags) {
   const count = answers.filter((answer) => answer !== null).length;
   return `<section class="lesson-screen mock-page mock-question live-mock live-question" aria-labelledby="screen-heading">
     <div class="mock-test-bar">
-      ${back('#live-mock', 'Exit room')}${timer()}${button('review', 'Review &amp; submit')}
+      <div class="live-round-identity">${back('#live-mock', 'Exit room')}${myAvatar(room)}</div>
+      ${timer()}${button('review', 'Review &amp; submit')}
     </div>
     <div class="question-dock">
       ${activityProgress({label: 'Live mock progress', value: count, total: answers.length,
@@ -125,16 +138,16 @@ export function liveQuestion(room, index, answers, flags) {
   </section>`;
 }
 
-export function liveReview(index, answers, flags) {
+export function liveReview(room, index, answers, flags) {
   const count = answers.filter((answer) => answer !== null).length;
-  return shell('Review and submit', `${timer()}
+  return shell('Review and submit', `<div class="live-round-identity">${myAvatar(room)}</div>${timer()}
     <p>${count} of ${answers.length} answered. Unanswered questions count as incorrect.</p>
     ${questionGrid(answers, flags, index)}
     <div class="mode-actions">${button('submit', 'Submit answers', 'primary')}${button('back', 'Back to test')}</div>`);
 }
 
 function rankedPlayers(room) {
-  const sorted = [...room.players].sort((a, b) => b.score - a.score);
+  const sorted = playersWithAvatars(room).sort((a, b) => b.score - a.score);
   return sorted.map((player) => ({ ...player, rank: sorted.findIndex(({ score }) => score === player.score) + 1 }));
 }
 
@@ -150,6 +163,7 @@ export function livePodium(room) {
     <div class="live-podium-stage">
       ${stages.map((rank) => `<article class="live-podium-place" data-podium-rank="${rank}" data-revealed="false">
         <div class="live-podium-winner" hidden>
+          <div class="live-podium-avatars">${players.filter((player) => player.rank === rank).map(({ avatar }) => liveAvatar(avatar)).join('')}</div>
           <strong>${players.filter((player) => player.rank === rank).map(({ name }) => escape(name)).join(', ')}</strong>
           <span>${players.find((player) => player.rank === rank).score} / ${room.questions.length} correct</span>
         </div>
@@ -168,8 +182,8 @@ export function liveResults(room) {
   return shell('Live mock results', `
     <div class="live-score dash-panel"><div><span>Your score</span><strong>${myScore} / ${total}</strong></div>${illustration('celebrate')}</div>
     <h2>Leaderboard</h2>
-    <ol class="live-people live-leaderboard" role="list">${players.map(({name, you, score, rank}) => `
-      <li data-you="${you}"><span class="live-rank" aria-label="Rank ${rank}">${rank}</span>
+    <ol class="live-people live-leaderboard" role="list">${players.map(({name, you, score, rank, avatar}) => `
+      <li data-you="${you}"><span class="live-rank" aria-label="Rank ${rank}">${rank}</span>${liveAvatar(avatar)}
       <strong>${escape(name)}${you ? ' <span>(you)</span>' : ''}</strong><b>${score} / ${total}</b></li>`).join('')}</ol>
     <details class="live-solutions dash-panel"><summary>Review my answers</summary>
       <ol>${room.questions.map(({id, prompt, correct, choices, explanation}, i) => {
