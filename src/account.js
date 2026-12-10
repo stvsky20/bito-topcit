@@ -13,6 +13,7 @@ const returnPathKey = 'bito.sign-in-return';
 
 export function connectAccount(onAccountChange, onProgressChange, onProgressReset) {
   const signIn = document.querySelector('[data-sign-in]');
+  const signInIntro = document.querySelector('[data-sign-in-intro]');
   const signInStatus = document.querySelector('[data-sign-in-status]');
   if (!client) {
     signInStatus.textContent = 'Sign-in is unavailable. Please try again later.';
@@ -67,6 +68,9 @@ export function connectAccount(onAccountChange, onProgressChange, onProgressRese
     name.textContent = user ? displayName : '';
     email.textContent = user?.email ?? '';
     signIn.hidden = !initialized || Boolean(user);
+    signInIntro.textContent = /^#live-mock\/[A-Fa-f0-9]{8}$/.test(location.hash)
+      ? 'Sign in with Google to join this live mock test.'
+      : 'Sign in to review for TOPCIT and pick up where you left off.';
     retry.hidden = !account?.syncFailed;
     importButton.hidden = !account?.loaded || !importableProgress().length;
     importHelp.hidden = importButton.hidden;

@@ -302,10 +302,18 @@ export function connectLiveMock(main, show) {
     if (action === 'skip-podium' && state.podium) return finishPodium(state);
     if (action === 'create' || action === 'start') return void act(state, action, control);
     if (action === 'resume') { location.hash = '#live-mock/' + lastRoom; return; }
-    if (action === 'copy') {
+    if (action === 'copy' || action === 'copy-invite') {
+      const invite = action === 'copy-invite' ? main.querySelector('[data-live-invite-link]') : undefined;
       void (async () => {
-        try { await navigator.clipboard.writeText(state.code); if (active === state) inform(state, 'Room code copied.'); }
-        catch { if (active === state) inform(state, 'Select the room code to copy it.', true); }
+        try {
+          await navigator.clipboard.writeText(invite?.value ?? state.code);
+          if (active === state) inform(state, invite ? 'Invite link copied.' : 'Room code copied.');
+        } catch {
+          if (active !== state) return;
+          invite?.focus();
+          invite?.select();
+          inform(state, invite ? 'The invite link is selected. Copy it to share.' : 'Select the room code to copy it.', true);
+        }
       })();
       return;
     }

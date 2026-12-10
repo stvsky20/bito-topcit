@@ -30,18 +30,19 @@
 .live-intro p { margin-top: 6px; }
 .live-intro p:first-of-type { color: var(--bito-purple-edge); font-weight: 900; }
 .live-entry-actions { display: grid; justify-items: start; gap: 14px; }
-.live-join { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
-.live-join label { display: grid; gap: 4px; font-weight: 900; font-size: .875rem; }
-.live-join input {
+.live-join, .live-invite-link { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
+.live-join label, .live-invite-link label { display: grid; gap: 4px; font-weight: 900; font-size: .875rem; }
+.live-join input, .live-invite-link input {
   width: min(11rem, 100%);
   min-height: 44px;
   padding: 8px 12px;
   border: 2px solid var(--bito-control-border);
   border-radius: 12px;
   background: var(--bito-white);
-  text-transform: uppercase;
-  letter-spacing: .12em;
 }
+.live-join input { text-transform: uppercase; letter-spacing: .12em; }
+.live-invite-link label { flex: 1 1 14rem; min-width: 0; }
+.live-invite-link input { width: 100%; font-weight: 700; }
 .live-room-card strong {
   display: block;
   color: var(--bito-purple-edge);

@@ -48,17 +48,17 @@ function shell(heading, content, top = '') {
 }
 
 export function liveMockEntry(code, canResume) {
-  return shell('Live mock test', `
-    <div class="live-intro dash-panel">
+  return shell(code ? 'Join a live mock test' : 'Live mock test', `
+    ${code ? '<p>Join the room with the code from your invite.</p>' : `<div class="live-intro dash-panel">
       <div><h2>Study with friends</h2><p>12 questions · 15 minutes · 2–8 players</p>
       <p>Start together, work at your own pace, and compare scores at the end.</p></div>
       ${illustration('welcome')}
-    </div>
+    </div>`}
     <div class="live-entry-actions">
-      ${button('create', 'Create a room', 'primary')}
+      ${code ? '' : button('create', 'Create a room', 'primary')}
       <form data-live-join class="live-join">
         <label>Room code <input type="text" name="code" value="${escape(code)}" placeholder="A1B2C3D4" maxlength="8" pattern="[A-Fa-f0-9]{8}" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
-        <button class="button secondary" type="submit">Join room</button>
+        <button class="button ${code ? 'primary' : 'secondary'}" type="submit">Join room</button>
       </form>
     </div>
     ${canResume ? button('resume', 'Return to my room') : ''}
@@ -84,14 +84,20 @@ function names(room) {
 }
 
 export function liveLobby(room) {
+  const invite = new URL(location.pathname, location.origin);
+  invite.hash = '#live-mock/' + room.code;
   return shell('Your live room', `
     <div class="live-room-card dash-panel">
       <div><span>Room code</span><strong>${escape(room.code)}</strong></div>${button('copy', 'Copy code')}
     </div>
+    <div class="live-invite-link">
+      <label>Invite link <input type="url" data-live-invite-link value="${escape(invite.href)}" readonly></label>
+      ${button('copy-invite', 'Copy invite link')}
+    </div>
     <h2 data-live-player-count>${room.players.length} / 8 players</h2>
     ${names(room)}
     ${room.host ? button('start', 'Start round', 'primary', room.players.length < 2) : '<p>The host will start the round.</p>'}
-    ${room.host && room.players.length < 2 ? '<p class="live-muted">Share the code with at least one friend to start.</p>' : ''}
+    ${room.host && room.players.length < 2 ? '<p class="live-muted">Invite at least one friend to start.</p>' : ''}
   `, back('#live-mock', 'Live mock test'));
 }
 

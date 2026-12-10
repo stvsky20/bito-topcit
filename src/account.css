@@ -144,7 +144,24 @@
 .sign-in-card > p { max-width: 30ch; color: var(--bito-muted); }
 .sign-in-art { display: grid; place-items: center; }
 .sign-in-art .art { width: clamp(110px, 28vw, 152px); }
-.sign-in-card .button { margin-top: 8px; }
+.google-sign-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #747775;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 .875rem/1.25rem "Google Sans", Arial, sans-serif;
+}
+.google-sign-in:hover:not(:disabled) { background: #f8faff; }
+.google-sign-in:disabled { opacity: .6; }
+.google-sign-in img { flex: none; object-fit: contain; }
+.google-sign-in[hidden] { display: none; }
 .sign-in-card [data-sign-in-status]:empty { display: none; }
 
 @media (max-width: 760px) {
