@@ -9,6 +9,44 @@
 .mock-page h1 { font-size: clamp(1.625rem, 3.3vw, 2.25rem); }
 .mock-page h1:focus { outline: 0; }
 .mock-landing { width: min(100%, 940px); }
+.mock-hub { gap: 20px; }
+.mock-mode-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 15px;
+}
+.mock-solo, .mock-roadmap-tests, .mock-multiplayer { display: grid; gap: 12px; }
+.mock-solo-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px 10px;
+}
+.mock-solo-heading .back-link { margin: 0; font-size: .85rem; }
+.mock-solo-heading p, .mock-roadmap-copy > p, .mock-multiplayer > p { color: var(--bito-muted); }
+.mock-solo-heading p { font-size: .85rem; }
+.mock-roadmap-test {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--bito-border);
+  border-radius: 12px;
+}
+.mock-roadmap-test:has(> a) { grid-template-columns: minmax(0, 1fr) auto; }
+.mock-roadmap-test > a { min-width: 0; }
+.mock-roadmap-copy { display: grid; gap: 3px; }
+.mock-roadmap-copy h3 { font: 900 1rem/1.2 var(--bito-display); }
+.mock-roadmap-copy > p { font-size: .8125rem; }
+.mock-roadmap-copy .mock-facts { color: var(--bito-exam-ink); }
+.mock-roadmap-copy .mock-course-done { color: var(--bito-green-edge); font-weight: 800; }
+.mock-multiplayer { background: var(--bito-lavender); align-content: start; }
+.mock-multiplayer > svg { width: 72px; height: auto; }
+.mock-multiplayer > a { display: inline-flex; gap: 8px; justify-self: start; }
+.mock-multiplayer .mock-facts { font-size: .875rem; color: var(--bito-purple-edge); }
 
 .mock-intro {
   display: grid;
@@ -35,9 +73,8 @@
 .mock-intro-copy > p:not(.mock-booking, .review-notice) { color: var(--bito-muted); }
 .mock-facts { font-weight: 800; }
 .mock-intro .mock-actions { margin-top: 5px; }
-.mock-exam-options { display: flex; flex-wrap: wrap; gap: 10px; }
-.mock-lock-note, .mock-exam-locked { display: inline-flex; align-items: center; gap: 7px; }
-.mock-exam-locked { color: var(--bito-muted); background: var(--bito-exam-paper); }
+.mock-lock-note { display: inline-flex; align-items: flex-start; gap: 6px; }
+.mock-lock-note svg { flex: none; margin-top: .2em; }
 
 .mock-hero-art {
   width: min(100%, 320px);
@@ -112,6 +149,10 @@
 @media (max-width: 570px) {
   .mock-intro { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .mock-hero-art { grid-row: 1; justify-self: start; width: min(45vw, 155px); margin-inline-start: -11px; }
+}
+
+@media (max-width: 790px) {
+  .mock-mode-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 480px) {

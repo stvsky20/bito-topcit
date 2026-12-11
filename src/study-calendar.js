@@ -1,7 +1,6 @@
 import { cartridge, mockTestIcon, navigationArrow } from './artwork.js';
 import { playSound } from './audio.js';
 import { stepIcons } from './learning-map.js';
-import { getMockExam } from './practice/mock-exams.js';
 import { connectStudyBooking } from './study-booking.js';
 import { blockMinutes, bookingKeys, bookingTimeLabel, courseScheduleSteps, nextStudyBlock, placementRules, scheduledStep, slotMinutes } from './study-planner.js';
 import { canBookSession, dateFor, dayKey, describeStudySession, offsetDay, readStudyPlan, saveStudyPlan, sessionSlot, sessionTime } from './study-plan.js';
@@ -14,7 +13,6 @@ const slotsPerDay = 24 * 60 / blockMinutes;
 const timeAt = (index) => String(Math.floor(index / 2)).padStart(2, '0') + (index % 2 ? ':30' : ':00');
 const dropInstruction = 'Drag your next activity onto the week or pick a time.';
 let week;
-let requestedExamId;
 let placement;
 let message = '';
 
@@ -24,7 +22,6 @@ function weekOf(date) {
 
 export function resetStudyWeek() {
   week = undefined;
-  requestedExamId = undefined;
   placement = undefined;
   message = '';
 }
@@ -167,7 +164,7 @@ export function studyScheduleMarkup(now, sessions, studied, progress) {
   const days = Array.from({ length: 7 }, (_, index) => offsetDay(start, index));
   const title = `${rangeDate.format(start)} – ${rangeDate.format(days[6])}, ${days[6].getFullYear()}`;
   const course = courseScheduleSteps(progress);
-  const block = nextStudyBlock(course, sessions, requestedExamId, now);
+  const block = nextStudyBlock(course, sessions, now);
   return `<section class="dash-panel weekly-planner" aria-labelledby="study-plan">
     <header class="weekly-heading">
       <div><h2 id="study-plan" tabindex="-1" data-dashboard-section="study-plan">Study schedule</h2>
@@ -229,7 +226,7 @@ export function connectStudyCalendar(getProgress, refresh) {
   function current() {
     const plan = readStudyPlan().sessions;
     const course = courseScheduleSteps(getProgress());
-    return { plan, course, block: nextStudyBlock(course, plan, requestedExamId) };
+    return { plan, course, block: nextStudyBlock(course, plan) };
   }
 
   function redraw({ preserve = true, focus } = {}) {
@@ -317,7 +314,6 @@ export function connectStudyCalendar(getProgress, refresh) {
     const preserve = dayKey(week ?? weekOf(new Date())) === dayKey(destination);
     week = destination;
     message = existing ? 'Booking moved.' : 'Activity scheduled.';
-    if (!existing) requestedExamId = undefined;
     placement = undefined;
     if (dialog.open) dialog.close();
     redraw({ preserve, focus: '#week-next-block' });
@@ -380,14 +376,6 @@ export function connectStudyCalendar(getProgress, refresh) {
 
   main.addEventListener('click', ({ target }) => {
     if (suppressClick) return;
-    const request = target.closest('[data-open-planner]');
-    if (request) {
-      requestedExamId = getMockExam(request.dataset.examId)?.id;
-      placement = undefined;
-      message = '';
-      location.hash = '#study-plan';
-      return;
-    }
     const nav = target.closest('[data-week-nav]');
     if (nav) {
       const now = new Date();

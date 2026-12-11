@@ -36,7 +36,7 @@ function renderContinue(current) {
           <p>${percentComplete(done, total)}% complete · ${remainingLabel(current)}</p>
         </div>` : ''}
         <div class="mode-actions">
-          <a class="button primary dash-cta" href="${next?.href ?? '#mock-test'}">${action}</a>
+          <a class="button primary dash-cta" href="${next?.href ?? mockExamLink(finalMockExam)}">${action}</a>
           <a class="button secondary" href="#flashcards">Flashcard decks</a>
         </div>
       </div>
@@ -170,7 +170,7 @@ function renderKnowledge({ entries, current, total, done }) {
         <div class="knowledge-next-copy">
           <h3 id="knowledge-next-heading">${current?.module?.title ?? current?.exam?.title ?? 'Course complete'}</h3>
           <p>${current?.exam?.coverage ?? next?.title ?? 'All learning steps complete.'}</p>
-          <a class="button primary" href="${next?.href ?? '#mock-test'}">${next?.action ?? 'Retake final mock test'}</a>
+          <a class="button primary" href="${next?.href ?? mockExamLink(finalMockExam)}">${next?.action ?? 'Retake final mock test'}</a>
         </div>
       </section>
     </div>

@@ -1,19 +1,6 @@
-.live-invite {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 14px 18px;
-  border: 2px solid var(--bito-border);
-  border-bottom-width: 4px;
-  border-radius: 18px;
-  background: var(--bito-lavender);
-}
-.live-invite > svg, .live-heading > svg { width: 60px; height: auto; flex: none; }
-.live-invite > div { flex: 1; min-width: min(160px, 100%); }
-.live-invite h2, .live-mock h2 { font: 900 1.25rem/1.2 var(--bito-display); }
-.live-invite p, .live-muted, .live-intro p, .live-heading + p { color: var(--bito-muted); }
-.live-invite .button { display: inline-flex; align-items: center; gap: 8px; }
+.live-heading > svg { width: 60px; height: auto; flex: none; }
+.live-mock h2 { font: 900 1.25rem/1.2 var(--bito-display); }
+.live-muted, .live-intro p, .live-heading + p { color: var(--bito-muted); }
 .live-heading { display: flex; align-items: center; gap: 14px; }
 .live-mock > .back-link { justify-self: start; margin: 0; }
 .live-mock:not(.live-question) > [data-live-action] { justify-self: start; }
@@ -379,7 +366,6 @@ body:has(.live-podium) .site-header { display: none; }
 @media (max-width: 530px) {
   .live-question .mock-test-bar > .live-timer { order: -1; width: 100%; grid-template-columns: auto auto minmax(0, 1fr); }
   .live-question .live-clock-track { grid-column: auto; }
-  .live-invite > .button { width: 100%; justify-content: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

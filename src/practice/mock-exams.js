@@ -26,7 +26,7 @@ export function getMockExam(id) {
 }
 
 export function mockExamLink(exam) {
-  return exam === finalMockExam ? '#mock-test' : '#mock-test/' + exam.id;
+  return '#mock-test/' + exam.id;
 }
 
 function readMockProgress() {

@@ -13,6 +13,13 @@ import { liveMockIcon } from './live-mock-view.js';
 const dateLabel = new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' });
 const timeLabel = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' });
 
+const lastModule = (exam) => exam.modules.at(-1);
+
+function lockRequirement(exam) {
+  const { number, title } = lastModule(exam);
+  return `<p class="mock-lock-note">${lockIcon}<span>Locked · Finish Module ${number} (${title}) to unlock.</span></p>`;
+}
+
 function testHeading(title, extra = '') {
   return `<div class="mock-heading">
     <span class="mock-icon">${mockTestIcon}</span>
@@ -37,33 +44,63 @@ export function setupView({ exam, attempt, scheduled, notice, course, entry }) {
   const when = scheduled ? `<p class="mock-booking">Scheduled for ${dateLabel.format(dateFor(scheduled.date))}, ${timeLabel.format(new Date(scheduled.date + 'T' + scheduled.time))}</p>` : '';
 
   return `<section class="mock-page mock-landing" aria-labelledby="screen-heading">
+    <a class="back-link" href="#mock-test">${navigationArrow('left')} All mock tests</a>
     <div class="mock-intro">
       <div class="mock-intro-copy">
+        <p class="eyebrow">Single-player</p>
         <h1 id="screen-heading" tabindex="-1">${exam.title}</h1>
         <p class="mock-facts">${exam.coverage} · ${total} questions · Untimed</p>
         ${entry.unlocked ? '<p>Skip and revisit questions as you go. See your score and explanations after you submit.</p>'
-          : `<p class="mock-lock-note">${lockIcon} ${entry.lockedDetail}</p>`}
+          : lockRequirement(exam)}
         ${when}
         ${active ? `<div class="activity-summary" data-tone="exam">
           ${progressRing(answered, total)}
           <p>Saved attempt · ${answered} of ${total} answered</p>
         </div>` : ''}
         ${notice ? `<p class="review-notice" role="status">${notice}</p>` : ''}
-        ${actions((entry.unlocked ? started : `<a class="button primary" href="${course.current.next.href}">Continue course</a>`)
-          + `<button class="button secondary" type="button" id="mock-plan-button" data-open-planner="mock-test" data-exam-id="${exam.id}">Schedule this test</button>`)}
+        ${actions(entry.unlocked ? started : `<a class="button primary" href="${course.current?.next?.href ?? '#knowledge-zone'}">Continue course</a>`)}
       </div>
       <div class="mock-hero-art">${mockTestIcon}</div>
     </div>
-    <aside class="live-invite" aria-label="Live mock test">
+  </section>`;
+}
+
+export function mockHubView(course, attempts) {
+  return `<section class="mock-page mock-landing mock-hub" aria-labelledby="screen-heading">
+    ${testHeading('Mock tests', '<p>Choose a solo test from your course roadmap or join a live round with friends.</p>')}
+    <div class="mock-mode-grid">
+      <section class="dash-panel mock-solo" aria-labelledby="mock-solo-heading">
+        <div class="mock-solo-heading">
+          <div><h2 id="mock-solo-heading">Single-player</h2><p>Untimed · Unlocks as you complete the course</p></div>
+          <a class="back-link" href="#knowledge-zone">View roadmap ${navigationArrow()}</a>
+        </div>
+        <ol class="mock-roadmap-tests" role="list">
+          ${course.entries.map(({ exam, unlocked, done }, index) => {
+            if (!exam) return '';
+            const following = course.entries[index + 1]?.module;
+            const placement = following ? `After Module ${lastModule(exam).number}, before Module ${following.number}` : 'End of the course, after Module ' + lastModule(exam).number;
+            const saved = attempts.get(exam.id);
+            const testStatus = saved && !saved.submitted ? '<p class="mock-course-done">Saved attempt</p>'
+              : done ? '<p class="mock-course-done">✓ Completed</p>' : '';
+            return `<li class="mock-roadmap-test">
+              <div class="mock-roadmap-copy">
+                <h3>${exam.title}</h3>
+                <p class="mock-facts">${exam.coverage} · ${exam.bank.size} questions</p>
+                <p>${placement}</p>
+                ${unlocked ? testStatus : lockRequirement(exam)}
+              </div>
+              ${unlocked ? `<a class="button secondary" href="${mockExamLink(exam)}" aria-label="Open ${exam.title}">Open test</a>` : ''}
+            </li>`;
+          }).join('')}
+        </ol>
+      </section>
+      <section class="dash-panel mock-multiplayer" aria-labelledby="mock-live-heading">
       ${liveMockIcon}
-      <div><h2>Live mock test</h2><p>12 questions · 15 minutes · 2–8 players</p></div>
+      <div><h2 id="mock-live-heading">Multiplayer</h2><p class="mock-facts">12 questions · 15 minutes · 2–8 players</p></div>
+      <p>Create or join a live room at any point. Course checkpoints are completed in single-player.</p>
       <a class="button primary" href="#live-mock">Play with friends ${navigationArrow()}</a>
-    </aside>
-    <nav class="mock-exam-options" aria-label="Mock tests">
-      ${course.entries.filter((item) => item.exam && item !== entry).map((item) => item.unlocked
-        ? `<a class="button secondary" href="${mockExamLink(item.exam)}">${item.exam.title} · ${item.exam.coverage}</a>`
-        : `<span class="button mock-exam-locked">${lockIcon} ${item.exam.title}</span>`).join('')}
-    </nav>
+      </section>
+    </div>
   </section>`;
 }
 

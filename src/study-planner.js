@@ -24,19 +24,12 @@ function bookingsByStep(plan, now) {
   return booked;
 }
 
-export function nextStudyBlock(course, plan, requestedExamId, now) {
+export function nextStudyBlock(course, plan, now) {
   const booked = bookingsByStep(plan, now);
-  const requested = course.find(({ exam }) => exam && exam.id === requestedExamId);
-  if (requested && booked.has(requested.key)) return { message: 'This mock test is already on your calendar.' };
-  if (requested?.done && requested.unlocked) return { step: requested };
-
   const unfinished = course.filter((step) => !step.done);
   const step = unfinished.find(({ key }) => !booked.has(key));
   if (!step) return { message: unfinished.length ? 'Your remaining course activities are planned.' : 'Course complete!' };
-  return {
-    step,
-    message: requested && requested !== step ? 'Plan the earlier activities to reach ' + requested.exam.title + '.' : '',
-  };
+  return { step };
 }
 
 export function shiftSlot(slot, minutes) {

@@ -3,7 +3,7 @@ import { playSound } from '../audio.js';
 import { shuffleCards } from '../flashcard-session.js';
 import { completeScheduledMockTest, isMockTest, readStudyPlan, recordStudyDay } from '../study-plan.js';
 import { finalMockExam, getMockExam, readMockAttempt, saveMockAttempt } from './mock-exams.js';
-import { answerReviewView, checklistView, questionView, restartView, resultsView, setupView } from './mock-test-view.js';
+import { answerReviewView, checklistView, mockHubView, questionView, restartView, resultsView, setupView } from './mock-test-view.js';
 import { updateQuestionNavigator } from './question-nav.js';
 import { correctResponse, gradedCode, readResponse, responseComplete, validResponse } from './assessment-answer.js';
 import { createLabRun } from '../reviewer/runtime.js';
@@ -187,8 +187,16 @@ export function connectMockTest(main, show, getCourseProgress) {
   return {
     open(id, focus) {
       scheduled = id ? readStudyPlan().sessions.find((entry) => isMockTest(entry) && entry.id === id) : undefined;
-      exam = getMockExam(scheduled ? scheduled.examId : id) ?? finalMockExam;
+      exam = scheduled ? getMockExam(scheduled.examId) ?? finalMockExam : getMockExam(id);
       course = getCourseProgress();
+      if (!exam) {
+        phase = 'hub';
+        entry = attempt = undefined;
+        const attempts = new Map(course.entries.filter(({ exam, unlocked }) => exam && unlocked)
+          .map(({ exam }) => [exam.id, readMockAttempt(exam)]));
+        show(mockHubView(course, attempts), {focus, setup: true, title: 'Mock tests'});
+        return;
+      }
       entry = course.entries.find((item) => item.exam === exam);
       attempt = entry.unlocked ? readMockAttempt(exam) : null;
       phase = 'setup';
@@ -204,6 +212,6 @@ export function connectMockTest(main, show, getCourseProgress) {
       run?.cancel();
       phase = undefined;
     },
-    isWorking: () => Boolean(phase && phase !== 'setup'),
+    isWorking: () => Boolean(phase && phase !== 'setup' && phase !== 'hub'),
   };
 }
